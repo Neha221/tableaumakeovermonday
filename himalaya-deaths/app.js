@@ -164,19 +164,14 @@ function segment(el, items, get, set) {
 }
 const segs = [];
 function buildControls() {
-  const rc = $('roleChips'); rc.innerHTML = '';
-  GROUPS.forEach((g, k) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'chip'; b.dataset.k = k;
-    b.innerHTML = `<span class="sw"></span>${GROUP_SHORT[k]}`;
-    b.title = g;
-    b.addEventListener('click', () => { toggleGroup(k); update(); });
-    rc.appendChild(b);
-  });
-  segs.push(segment($('hiredSeg'), [[-1, 'All'], [1, 'Hired'], [0, 'Not hired']], () => S.hired, v => S.hired = +v));
-  segs.push(segment($('seasonSeg'), [[-1, 'All'], ...SEASONS.map((s, k) => [k, s])], () => S.season, v => S.season = +v));
+  const opt = (el, items, onChange) => { el.innerHTML = items.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join(''); el.addEventListener('change', () => { onChange(el.value); update(); }); };
+  opt($('roleSel'), [[-1, 'All roles'], ...GROUPS.map((g, k) => [k, g]), ['m', 'Several roles']], v => { if (v !== 'm') { S.groups = +v < 0 ? new Set() : new Set([+v]); S.rrole = -1; } });
+  $('roleSel').querySelector('option[value=m]').disabled = true;
+  opt($('hiredSel'), [[-1, 'Everyone'], [1, 'Hired staff'], [0, 'Not hired']], v => S.hired = +v);
+  opt($('seasonSel'), [[-1, 'All seasons'], ...SEASONS.map((x, k) => [k, x])], v => S.season = +v);
+  opt($('causeSel'), [[-1, 'All causes'], ...CAUSES.map((x, k) => [k, x])], v => S.cause = +v);
+  opt($('colorSel'), Object.entries(COLOR_MODES).map(([k, m]) => [k, m.label]), v => S.colorBy = v);
   segs.push(segment($('xSeg'), [['peak', 'Mountains'], ['year', 'Timeline']], () => S.xMode, v => S.xMode = v));
-  segs.push(segment($('colorSeg'), Object.entries(COLOR_MODES).map(([k, m]) => [k, m.label]), () => S.colorBy, v => S.colorBy = v));
   segs.push(segment($('metricSeg'), [['deaths', 'Deaths'], ['members', 'Members'], ['rate', 'Death rate']], () => S.metric, v => S.metric = v));
 
   const cs = $('countrySel');
@@ -203,39 +198,25 @@ function buildControls() {
 }
 function syncControls() {
   segs.forEach(s => s._sync());
-  document.querySelectorAll('#roleChips .chip').forEach(b => {
-    const k = +b.dataset.k;
-    b.setAttribute('aria-pressed', String(S.groups.has(k)));
-    b.querySelector('.sw').style.background = pal()[k];
-  });
+  $('roleSel').value = S.groups.size === 0 ? -1 : S.groups.size === 1 ? [...S.groups][0] : 'm';
+  $('roleSel').querySelector('option[value=m]').textContent = `${S.groups.size} roles`;
+  $('hiredSel').value = S.hired; $('seasonSel').value = S.season; $('causeSel').value = S.cause; $('colorSel').value = S.colorBy;
+  [['roleSel', S.groups.size > 0 || S.rrole >= 0], ['hiredSel', S.hired >= 0], ['seasonSel', S.season >= 0], ['causeSel', S.cause >= 0], ['countrySel', S.country >= 0], ['peakSel', S.peak >= 0]]
+    .forEach(([id, on]) => $(id).parentElement.classList.toggle('on', on));
   $('countrySel').value = S.country; $('peakSel').value = S.peak;
   $('yearText').textContent = S.y0 === S.y1 ? S.y0 : `${S.y0}–${S.y1}`;
   $('subRange').textContent = `${S.y0}–${S.y1}`;
   $('storyBtn').setAttribute('aria-pressed', String(!!story));
   $('storyLabel').textContent = story ? `Story ${story.k + 1}/${SCENES.length}` : 'Watch the story';
   $('playIcon').setAttribute('d', playing ? 'M4 2.5h3v11H4zM9 2.5h3v11H9z' : 'M4 2.5v11l9-5.5z');
-  // active filter pills
-  const pills = [];
-  if (S.y0 !== YEAR_MIN || S.y1 !== YEAR_MAX) pills.push([`Years ${S.y0}–${S.y1}`, () => { S.y0 = YEAR_MIN; S.y1 = YEAR_MAX; }]);
-  S.groups.forEach(g => pills.push([GROUPS[g], () => toggleGroup(g)]));
-  if (S.rrole >= 0) pills.push([`Title: ${D.dict.rrole[S.rrole]}`, () => S.rrole = -1]);
-  if (S.hired >= 0) pills.push([S.hired ? 'Hired' : 'Not hired', () => S.hired = -1]);
-  if (S.season >= 0) pills.push([SEASONS[S.season], () => S.season = -1]);
-  if (S.country >= 0) pills.push([D.dict.citizenship[S.country], () => S.country = -1]);
-  if (S.peak >= 0) pills.push([D.dict.peak_name[S.peak], () => S.peak = -1]);
-  if (S.cause >= 0) pills.push([CAUSES[S.cause], () => S.cause = -1]);
-  const af = $('activeFilters'); af.innerHTML = '';
-  pills.forEach(([label, clear]) => {
-    const s = document.createElement('span'); s.className = 'pill'; s.textContent = label;
-    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `Remove filter ${label}`); b.textContent = '×';
-    b.addEventListener('click', () => { clear(); update(); });
-    s.appendChild(b); af.appendChild(s);
-  });
+  const nActive = [S.y0 !== YEAR_MIN || S.y1 !== YEAR_MAX, S.groups.size > 0 || S.rrole >= 0, S.hired >= 0, S.season >= 0, S.cause >= 0, S.country >= 0, S.peak >= 0].filter(Boolean).length;
+  $('reset').textContent = `Clear all (${nActive})`;
+  $('reset').classList.toggle('on', nActive > 0);
 }
 function applyTheme() { document.documentElement.dataset.theme = S.theme; const b = $('themeBtn'); if (b) b.textContent = S.theme === 'dark' ? '☀ Light' : '☾ Dark'; }
 
 function update() { if (story) { story = null; storyHL = null; $('story').classList.remove('on'); } renderAll(); writeUrl(); }
-function setBarH() { document.documentElement.style.setProperty('--barH', $('filters').offsetHeight + 'px'); }
+function setBarH() { document.documentElement.style.setProperty('--barH', ($('stage').offsetTop + 6) + 'px'); }
 function renderAll() {
   if (!D) return;
   syncControls();
@@ -300,9 +281,13 @@ function renderLegend() {
     if (f === false) b.classList.add('off');
     b.setAttribute('aria-pressed', String(!!f));
     b.innerHTML = `<span class="sw" style="background:${colorOfKey(k)}"></span>${esc(label)} <span class="rl">${fmt(cnt[k])}</span>`;
+    b.title = 'Click to filter';
     b.addEventListener('click', () => toggleKey(k));
+    b.addEventListener('pointerenter', () => { if (!storyHL) d3.selectAll('#mtn .dot').attr('opacity', i => m.of(i) === k ? 1 : 0.08); });
+    b.addEventListener('pointerleave', () => { if (!storyHL) d3.selectAll('#mtn .dot').attr('opacity', 0.92); });
     el.appendChild(b);
   });
+  const h = document.createElement('span'); h.className = 'rl hint'; h.textContent = 'hover to highlight · click to filter'; el.appendChild(h);
 }
 
 // ---------- mountain ----------

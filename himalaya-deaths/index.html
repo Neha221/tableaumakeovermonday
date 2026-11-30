@@ -10,35 +10,36 @@
 </head>
 <body>
 <div id="app" class="viz-root">
-  <nav class="filters" id="filters" aria-label="Filters">
-    <div class="fgroup"><div class="chips" id="roleChips" role="group" aria-label="Role filter"></div></div>
-    <div class="fgroup"><div class="seg" id="hiredSeg" role="group" aria-label="Hired filter"></div></div>
-    <div class="fgroup"><div class="seg" id="seasonSeg" role="group" aria-label="Season filter"></div></div>
-    <label class="fgroup"><span class="sr">Country</span><select id="countrySel" aria-label="Country"></select></label>
-    <label class="fgroup"><span class="sr">Peak</span><select id="peakSel" aria-label="Peak"></select></label>
-    <div class="fgroup right">
-      <button type="button" class="ghost" id="reset">Reset</button>
-      <button type="button" class="ghost" id="themeBtn" aria-label="Toggle light or dark theme" title="Toggle light / dark">Light</button>
+  <header class="top masthead" id="masthead">
+    <div class="titleblock">
+      <h1>Deaths in the Himalaya</h1>
+      <p class="sub"><span id="subRange">1905–2019</span> · every recorded death on Nepal expeditions, placed at the altitude where it happened</p>
     </div>
+    <div class="kpis" id="kpis" aria-live="polite"></div>
+  </header>
+
+  <nav class="toolbar" id="filters" aria-label="Filters">
+    <span class="tlabel" aria-hidden="true">
+      <svg viewBox="0 0 16 16" width="14" height="14"><path d="M2 3h12l-4.5 5.5V13l-3 1.5v-6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Filter
+    </span>
+    <label class="fsel"><span>Role</span><select id="roleSel"></select></label>
+    <label class="fsel"><span>Hired</span><select id="hiredSel"></select></label>
+    <label class="fsel"><span>Season</span><select id="seasonSel"></select></label>
+    <label class="fsel"><span>Cause</span><select id="causeSel"></select></label>
+    <label class="fsel"><span>Country</span><select id="countrySel"></select></label>
+    <label class="fsel"><span>Peak</span><select id="peakSel"></select></label>
+    <button type="button" class="clearall" id="reset">Clear all</button>
+    <span class="sp"></span>
+    <button type="button" class="ghost" id="themeBtn" aria-label="Toggle light or dark theme" title="Toggle light / dark">Light</button>
   </nav>
 
   <section class="stage" id="stage" aria-label="Where on the mountain people died">
     <div class="stage-inner">
-      <header class="top">
-        <div class="titleblock">
-          <h1>Deaths in the Himalaya</h1>
-          <p class="sub"><span id="subRange">1905–2019</span> · every recorded death on Nepal expeditions, placed at the altitude where it happened</p>
-        </div>
-        <div class="kpis" id="kpis" aria-live="polite"></div>
-      </header>
-      <div class="stagebar">
-        <div class="legend" id="legend"></div>
-        <div class="controls">
-          <div class="seg" id="xSeg" aria-label="Layout"></div>
-          <div class="seg" id="colorSeg" aria-label="Colour by"></div>
-        </div>
+      <div class="chartbar">
+        <div class="seg" id="xSeg" aria-label="Layout"></div>
+        <label class="fsel plain"><span>Colour by</span><select id="colorSel"></select></label>
+        <div class="legend" id="legend" aria-label="Legend: click to filter"></div>
       </div>
-      <div class="active" id="activeFilters" aria-live="polite"></div>
       <div class="chart" id="mtn"></div>
       <div class="dock" id="dock" role="group" aria-label="Story and timeline">
         <button type="button" class="dockbtn story-b" id="storyBtn" aria-label="Watch the guided story">

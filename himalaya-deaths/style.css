@@ -298,3 +298,59 @@ svg text.halo { paint-order: stroke; stroke: var(--sky-bot); stroke-width: 3px; 
   .dockbtn.story-b span { display: none; }
   .story { bottom: 70px; }
 }
+
+/* ===== v4: masthead, filter toolbar, legend row ===== */
+body { background:
+  radial-gradient(90% 60% at 50% 0%, var(--sky-glow), transparent 70%) no-repeat,
+  linear-gradient(180deg, var(--sky-top) 0, var(--sky-bot) 85vh, var(--bg) 110vh) no-repeat; background-color: var(--bg); }
+.stage { background: none; margin: 0; }
+.stage-inner { padding: 6px 0 4px; max-width: none; height: calc(100vh - var(--barH, 120px)); min-height: 460px; }
+.masthead { padding: 16px 0 10px; }
+.masthead h1 { font-size: clamp(22px, 3vw, 38px); line-height: 1.05; letter-spacing: -0.02em; }
+.masthead .kpi { background: color-mix(in srgb, var(--card) 55%, transparent); backdrop-filter: blur(6px); }
+.toolbar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; margin: 0 -10px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 14px; }
+.tlabel { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text-2); padding: 0 6px 0 2px; }
+.fsel { position: relative; display: inline-flex; align-items: center; gap: 0; height: 30px; border: 1px solid var(--line); border-radius: 999px; background: var(--chip); padding-left: 11px; transition: border-color .15s, background .15s; }
+.fsel:hover { border-color: var(--text-3); }
+.fsel > span { font-size: 11px; color: var(--text-3); font-weight: 600; margin-right: 6px; white-space: nowrap; }
+.fsel select { appearance: none; -webkit-appearance: none; border: none; background: transparent; color: var(--text); font-size: 12.5px; font-weight: 500; height: 100%; padding: 0 26px 0 0; max-width: 170px; cursor: pointer; border-radius: 0 999px 999px 0; }
+.fsel::after { content: ""; position: absolute; right: 11px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid var(--text-2); border-bottom: 1.5px solid var(--text-2); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.fsel select:focus-visible { outline: none; }
+.fsel:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fsel.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--chip)); }
+.fsel.on > span { color: var(--accent); }
+.fsel select option { background: var(--card); color: var(--text); }
+.clearall { display: none; height: 30px; border: none; background: none; color: var(--accent); font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 0 8px; }
+.clearall.on { display: inline-block; }
+.clearall:hover { text-decoration: underline; }
+.toolbar .sp { flex: 1; }
+.toolbar #themeBtn { height: 30px; border-radius: 999px; }
+.chartbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 4px 0 2px; }
+.chartbar .seg button { font-size: 12px; padding: 3px 11px; }
+.fsel.plain { background: transparent; }
+.chartbar .legend { margin: 0; gap: 2px 4px; }
+.chartbar .legend .li { padding: 3px 8px; border-radius: 999px; transition: background .15s, opacity .15s; }
+.chartbar .legend .li:hover { background: var(--chip); }
+.chartbar .legend .li[aria-pressed="true"] { background: var(--chip); box-shadow: inset 0 0 0 1px var(--text-3); }
+.chartbar .legend .hint { margin-left: 6px; font-size: 10.5px; color: var(--text-3); }
+#mtn { margin-top: 2px; }
+.memo.left { left: 66px; }
+.story { left: 66px; }
+@media (max-width: 900px) {
+  .fsel > span { display: none; }
+  .fsel { padding-left: 12px; }
+  .fsel select { max-width: 130px; }
+  .tlabel { display: none; }
+  .chartbar .legend .hint { display: none; }
+}
+@media (max-height: 760px) {
+  .masthead { padding: 8px 0 6px; }
+  .masthead .sub { display: none; }
+  .masthead .kpi { padding: 3px 9px; }
+  .masthead .kpi .v { font-size: 15px; }
+  .masthead .kpi .l { font-size: 10px; }
+}
+.fsel select { max-width: 132px; text-overflow: ellipsis; }
+#roleSel { max-width: 150px; }
+@media (max-width: 900px) { .fsel.plain > span { display: inline; } .fsel select { max-width: 118px; } }
