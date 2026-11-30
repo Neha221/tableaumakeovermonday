@@ -11,12 +11,6 @@
 <body>
 <div id="app" class="viz-root">
   <nav class="filters" id="filters" aria-label="Filters">
-    <div class="fgroup years">
-      <button class="play" id="play" type="button" aria-label="Play through the years" title="Play through the years">
-        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path id="playIcon" d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
-      </button>
-      <strong id="yearText" class="yeartext">1905–2019</strong>
-    </div>
     <div class="fgroup"><div class="chips" id="roleChips" role="group" aria-label="Role filter"></div></div>
     <div class="fgroup"><div class="seg" id="hiredSeg" role="group" aria-label="Hired filter"></div></div>
     <div class="fgroup"><div class="seg" id="seasonSeg" role="group" aria-label="Season filter"></div></div>
@@ -40,13 +34,23 @@
       <div class="stagebar">
         <div class="legend" id="legend"></div>
         <div class="controls">
-          <button type="button" class="storybtn" id="storyBtn">▶ Watch the story</button>
           <div class="seg" id="xSeg" aria-label="Layout"></div>
           <div class="seg" id="colorSeg" aria-label="Colour by"></div>
         </div>
       </div>
       <div class="active" id="activeFilters" aria-live="polite"></div>
       <div class="chart" id="mtn"></div>
+      <div class="dock" id="dock" role="group" aria-label="Story and timeline">
+        <button type="button" class="dockbtn story-b" id="storyBtn" aria-label="Watch the guided story">
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 3.5h5.5v9H2zM8.5 3.5H14v9H8.5z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          <span id="storyLabel">Story</span>
+        </button>
+        <button type="button" class="dockbtn play" id="play" aria-label="Play through the years" title="Play through the years">
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path id="playIcon" d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
+        </button>
+        <div class="timeline" id="timeline"></div>
+        <div class="yearread"><strong id="yearText">1905–2019</strong><span>drag to choose years</span></div>
+      </div>
       <p class="note" id="mtnNote"></p>
       <aside class="memo" id="memo" aria-live="polite"></aside>
       <div class="story" id="story" role="region" aria-label="Story"></div>

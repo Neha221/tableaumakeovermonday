@@ -269,3 +269,32 @@ svg text.halo { paint-order: stroke; stroke: var(--sky-bot); stroke-width: 3px; 
   .stagebar { margin-top: 4px; }
   .stagebar .legend .li { font-size: 11px; }
 }
+
+/* ===== v3: unified story + timeline dock ===== */
+.dock { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 6px 10px 6px 8px; border: 1px solid var(--line); border-radius: 14px;
+  background: color-mix(in srgb, var(--card) 70%, transparent); backdrop-filter: blur(8px); }
+.dockbtn { flex: none; height: 32px; border-radius: 999px; border: 1px solid var(--line); background: var(--chip); color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; font-weight: 600; }
+.dockbtn:hover { border-color: var(--text-3); }
+.dockbtn.story-b { padding: 0 12px; }
+.dockbtn.story-b[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.dock .play { width: 32px; height: 32px; padding: 0; background: var(--accent); border-color: var(--accent); color: #fff; }
+.timeline { flex: 1; min-width: 120px; height: 40px; position: relative; }
+.timeline svg { position: absolute; inset: 0; overflow: visible; }
+.timeline .brush .selection { fill: var(--accent); fill-opacity: .12; stroke: var(--accent); stroke-opacity: .8; rx: 4; }
+.timeline .brush .handle { fill: var(--accent); rx: 2; }
+.yearread { flex: none; display: flex; flex-direction: column; align-items: flex-end; min-width: 86px; line-height: 1.15; }
+.yearread strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+.yearread span { font-size: 10.5px; color: var(--text-3); }
+.story { bottom: 92px; }
+.story .steps { display: flex; gap: 4px; margin-top: 12px; }
+.story .steps button { flex: 1; height: 4px; padding: 0; border: none; border-radius: 2px; background: var(--grid); cursor: pointer; position: relative; overflow: hidden; }
+.story .steps button.done { background: var(--accent); }
+.story .steps button i { position: absolute; inset: 0; width: 0; background: var(--accent); }
+.story .steps button i.run { animation: prog var(--dur, 8s) linear forwards; }
+.story:hover .steps button i.run { animation-play-state: paused; }
+@media (max-width: 640px) {
+  .yearread span { display: none; }
+  .yearread { min-width: 0; }
+  .dockbtn.story-b span { display: none; }
+  .story { bottom: 70px; }
+}

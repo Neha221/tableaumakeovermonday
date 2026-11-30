@@ -199,7 +199,7 @@ function buildControls() {
     if (story) { endStory(); return; }
     if (S.peak >= 0 && S.xMode === 'peak') { S.peak = -1; update(); }
   });
-  $('storyBtn').addEventListener('click', startStory);
+  $('storyBtn').addEventListener('click', () => story ? endStory() : startStory());
 }
 function syncControls() {
   segs.forEach(s => s._sync());
@@ -211,6 +211,8 @@ function syncControls() {
   $('countrySel').value = S.country; $('peakSel').value = S.peak;
   $('yearText').textContent = S.y0 === S.y1 ? S.y0 : `${S.y0}–${S.y1}`;
   $('subRange').textContent = `${S.y0}–${S.y1}`;
+  $('storyBtn').setAttribute('aria-pressed', String(!!story));
+  $('storyLabel').textContent = story ? `Story ${story.k + 1}/${SCENES.length}` : 'Watch the story';
   $('playIcon').setAttribute('d', playing ? 'M4 2.5h3v11H4zM9 2.5h3v11H9z' : 'M4 2.5v11l9-5.5z');
   // active filter pills
   const pills = [];
@@ -240,6 +242,7 @@ function renderAll() {
   renderKpis();
   renderLegend();
   renderMountain();
+  renderDock();
   renderRoles();
   renderTrend();
   renderGrid();
@@ -385,8 +388,10 @@ function renderMountain() {
     svg.on('click', e => { if (!e.target.closest || !e.target.closest('.dot')) unpin(); });
     // flower mark: five petals around a pale centre, unit size ~ radius 5
     const fl = defs.append('g').attr('id', 'flower');
-    fl.append('path').attr('d', d3.range(5).map(k => { const a = k / 5 * 2 * Math.PI - Math.PI / 2, cx = Math.cos(a) * 2.6, cy = Math.sin(a) * 2.6; return `M${(cx + 2.4).toFixed(2)},${cy.toFixed(2)}a2.4,2.4 0 1,0 -4.8,0a2.4,2.4 0 1,0 4.8,0`; }).join(''));
-    fl.append('circle').attr('r', 1.5).attr('fill', '#fff4cc').attr('stroke', 'none');
+    const petal = a => { const rot = (px, py) => [px * Math.cos(a) - py * Math.sin(a), px * Math.sin(a) + py * Math.cos(a)].map(v => v.toFixed(2)).join(',');
+      return `M${rot(0, -0.6)}C${rot(2.3, -1.6)} ${rot(1.9, -4.6)} ${rot(0, -5.2)}C${rot(-1.9, -4.6)} ${rot(-2.3, -1.6)} ${rot(0, -0.6)}Z`; };
+    fl.append('path').attr('d', d3.range(5).map(k => petal(k / 5 * 2 * Math.PI)).join(''));
+    fl.append('circle').attr('r', 1.35).attr('fill', '#ffe08a').attr('stroke', 'rgba(0,0,0,.25)').attr('stroke-width', 0.3);
   }
   svg.attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
     .attr('role', 'img').attr('aria-label', `Deaths plotted by altitude: ${deaths.length} deaths with recorded altitude.`);
@@ -542,7 +547,7 @@ function renderMountain() {
   const playYear = playing ? S.y1 : null;
   const isGlow = i => (playYear !== null && D.year[i] === playYear) || (storyHL && storyHL(i) && S.theme === 'dark') || i === pinned;
   const baseOp = i => storyHL ? (storyHL(i) ? 1 : 0.07) : hoverBand ? (D.dh[i] >= hoverBand[0] && D.dh[i] < hoverBand[1] ? 0.95 : 0.1) : 0.92;
-  const k0 = r / 3.8 * 1.3;
+  const k0 = r / 3.8 * 0.92;
   const tf = (i, yy, s = 1) => `translate(${posX(i).toFixed(1)},${yy.toFixed(1)}) rotate(${(D.rand[i] * 72).toFixed(0)}) scale(${(k0 * s).toFixed(3)})`;
   const sz = i => i === pinned ? 2 : 1;
   FLOWER.k0 = k0;
@@ -553,7 +558,7 @@ function renderMountain() {
   const ent = dots.enter().append('use').attr('class', 'dot').attr('href', '#flower')
     .attr('transform', i => falling ? tf(i, -m.t - 30) : tf(i, yc(D.dh[i]), 0.01));
   const all = ent.merge(dots);
-  all.attr('fill', colorOf).attr('stroke', 'var(--card)').attr('stroke-width', 0.45).attr('stroke-opacity', 0.7)
+  all.attr('fill', colorOf).attr('stroke', S.theme === 'dark' ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.35)').attr('stroke-width', 0.35)
     .attr('filter', i => isGlow(i) ? 'url(#glow)' : null)
     .attr('opacity', baseOp)
     .attr('tabindex', -1)
@@ -609,6 +614,40 @@ function renderMountain() {
       hist.append('text').attr('x', -6).attr('y', y(med) + 12).attr('text-anchor', 'end').attr('class', 't1 bold num').style('font-size', '10px').style('paint-order', 'stroke').style('stroke', 'var(--sky-bot)').style('stroke-width', 3).text(`median ${fmt(med)} m`);
     }
   }
+}
+
+// ---------- timeline dock ----------
+function renderDock() {
+  const el = $('timeline'), W = el.clientWidth, H = 40;
+  if (!W) return;
+  const years = d3.range(YEAR_MIN, YEAR_MAX + 1);
+  const cnt = new Map(years.map(y => [y, 0]));
+  scan('year', (i, dead) => { if (dead) cnt.set(D.year[i], cnt.get(D.year[i]) + 1); });
+  const x = d3.scaleLinear([YEAR_MIN, YEAR_MAX + 1], [0, W]);
+  const bh = 26, yS = d3.scaleLinear([0, d3.max(cnt.values()) || 1], [0, bh]);
+  const svg = d3.select(el).selectAll('svg').data([0]).join('svg').attr('width', W).attr('height', H);
+  svg.selectAll('*').remove();
+  const bw = Math.max(1, x(YEAR_MIN + 1) - x(YEAR_MIN) - 1);
+  svg.append('g').selectAll('rect').data(years).join('rect')
+    .attr('x', y => x(y)).attr('width', bw).attr('y', y => bh - yS(cnt.get(y))).attr('height', y => yS(cnt.get(y)))
+    .attr('rx', Math.min(1.5, bw / 2))
+    .attr('fill', y => y >= S.y0 && y <= S.y1 ? 'var(--text-2)' : 'var(--grid)')
+    .attr('opacity', y => playing && y === S.y1 ? 1 : 0.85);
+  const tickStep = W < 400 ? 40 : 20;
+  svg.append('g').selectAll('text').data(years.filter(y => y % tickStep === 0)).join('text')
+    .attr('x', y => x(y)).attr('y', H - 1).attr('text-anchor', 'middle').style('font-size', '9.5px').attr('class', 'num').text(d => d);
+  const yearAt = px => Math.max(YEAR_MIN, Math.min(YEAR_MAX, Math.round(x.invert(px))));
+  const brush = d3.brushX().extent([[0, 0], [W, bh + 2]]).handleSize(8)
+    .on('end', e => {
+      if (!e.sourceEvent) return;
+      if (!e.selection) { S.y0 = YEAR_MIN; S.y1 = YEAR_MAX; }
+      else { S.y0 = yearAt(e.selection[0]); S.y1 = Math.max(S.y0, yearAt(e.selection[1]) - 1); }
+      stopPlay(); update();
+    });
+  const g = svg.append('g').attr('class', 'brush').call(brush);
+  g.call(brush.move, [x(S.y0), x(S.y1 + 1)]);
+  g.select('.overlay').attr('aria-label', 'Year range');
+  if (playing) svg.append('line').attr('x1', x(S.y1 + 0.5)).attr('x2', x(S.y1 + 0.5)).attr('y1', -4).attr('y2', bh + 2).attr('stroke', 'var(--accent)').attr('stroke-width', 2);
 }
 
 // ---------- memorial card ----------
@@ -699,14 +738,14 @@ function showScene(k) {
     <div class="nav">${k > 0 ? '<button type="button" data-a="prev">Back</button>' : ''}
     ${sc.end ? '<button type="button" class="primary" data-a="end">Start exploring</button>' : '<button type="button" class="primary" data-a="next">Next</button>'}
     <span class="sp"></span>${sc.end ? '' : '<button type="button" data-a="end">Skip</button>'}</div>
-    ${sc.end ? '' : `<div class="prog"><i class="run" style="--dur:${STORY_MS + (sc.drop ? 2500 : 0)}ms"></i></div>`}`;
+    <div class="steps">${SCENES.map((_, j) => `<button type="button" data-a="go" data-k="${j}" aria-label="Scene ${j + 1}" class="${j < k ? 'done' : ''}">${j === k && !sc.end ? `<i class="run" style="--dur:${STORY_MS + (sc.drop ? 2500 : 0)}ms"></i>` : j === k ? '<i style="width:100%"></i>' : ''}</button>`).join('')}</div>`;
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   el.querySelectorAll('button').forEach(b => b.onclick = () => {
     const a = b.dataset.a;
-    if (a === 'next') showScene(k + 1); else if (a === 'prev') showScene(k - 1); else endStory();
+    if (a === 'next') showScene(k + 1); else if (a === 'prev') showScene(k - 1); else if (a === 'go') showScene(+b.dataset.k); else endStory();
   });
   if (!sc.end) {
-    const bar = el.querySelector('.prog i');
+    const bar = el.querySelector('.steps i.run');
     bar.addEventListener('animationend', () => { if (story && story.k === k) showScene(k + 1); });
   }
 }
