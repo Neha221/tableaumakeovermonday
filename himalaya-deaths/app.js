@@ -503,14 +503,29 @@ function renderMountain() {
     $('mtnNote').textContent = (noHeight ? `${noHeight} deaths here have no recorded altitude. ` : '') + (CAMPS[name] ? 'Camp heights are approximate (South Col route). ' : '') + 'Press Esc or “All peaks” to zoom out.';
   } else {
     const x = d3.scaleLinear([S.y0 - 0.5, S.y1 + 0.5], [0, iw]);
-    farRanges(far, iw, ih, y, 3, lo, hi);
-    const P8 = [['Kangchenjunga', 8586], ['Makalu', 8485], ['Lhotse', 8516], ['Everest', 8849], ['Cho Oyu', 8188], ['Manaslu', 8163], ['Annapurna I', 8091], ['Dhaulagiri I', 8167]];
-    const g8 = far.append('g').attr('opacity', S.theme === 'dark' ? 0.55 : 0.7);
-    P8.map((d, k) => [d, k]).sort((a, b) => b[0][1] - a[0][1]).forEach(([[, h], k]) => drawPeak(g8.append('g'), { id: 'bk' + k, cx: (k + 0.5) / P8.length * iw, hw: iw / P8.length * 0.9, ySum: y(h), yBase: ih + 2, ySnow: y(h - 1200), seed: 40 + k }));
-    mistBand(far, iw, ih);
+    // altitude zones instead of mountains: what each height band means on a climb
+    const ZONES = [[3000, 5500, 'Approach & base camps'], [5500, 7000, 'Glaciers, icefalls & lower camps'], [7000, 8000, 'High camps'], [8000, 9000, 'Death zone']];
+    ZONES.forEach(([z0, z1, label], k) => {
+      far.append('rect').attr('x', 0).attr('width', iw).attr('y', y(z1)).attr('height', y(z0) - y(z1))
+        .attr('fill', k === 3 ? 'transparent' : 'var(--text)').attr('opacity', k % 2 ? 0.045 : 0.015);
+      far.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(z0)).attr('y2', y(z0)).attr('stroke', 'var(--line)');
+      lab.append('text').attr('x', 8).attr('y', y(z1) + 16).attr('class', 'bold halo').style('font-size', '10.5px').style('letter-spacing', '0.04em')
+        .attr('fill', k === 3 ? 'var(--zone-line)' : 'var(--text-3)').text(label.toUpperCase());
+    });
     root.select('.xaxis').call(d3.axisBottom(x).ticks(Math.min(12, iw / 70)).tickFormat(d3.format('d')).tickSizeOuter(0));
     posX = i => x(D.year[i] + (D.rand[i] - 0.5) * 0.8);
-    $('mtnNote').textContent = (noHeight ? `${noHeight} deaths have no recorded altitude. ` : '') + 'The backdrop is decorative: the eight Nepal 8,000 m peaks at their true heights.';
+    // rolling 5-year median death altitude
+    const byYear = d3.group(deaths, i => D.year[i]);
+    const med = d3.range(S.y0, S.y1 + 1).map(yr => {
+      const hs = []; for (let j = yr - 4; j <= yr; j++) (byYear.get(j) || []).forEach(i => hs.push(D.dh[i]));
+      return { yr, v: hs.length >= 8 ? d3.median(hs) : null };
+    });
+    const line = d3.line().defined(d => d.v != null).x(d => x(d.yr)).y(d => y(d.v)).curve(d3.curveMonotoneX);
+    ledges.append('path').datum(med).attr('d', line).attr('fill', 'none').attr('stroke', 'var(--card)').attr('stroke-width', 5).attr('opacity', 0.7);
+    ledges.append('path').datum(med).attr('d', line).attr('fill', 'none').attr('stroke', 'var(--text)').attr('stroke-width', 2).attr('stroke-linecap', 'round');
+    const mids = med.filter(d => d.v != null), last = mids.length ? mids.reduce((b, d) => Math.abs(d.yr - (S.y0 + S.y1) * 0.5) < Math.abs(b.yr - (S.y0 + S.y1) * 0.5) ? d : b) : null;
+    if (last) lab.append('text').attr('x', x(last.yr)).attr('y', y(last.v) - 10).attr('text-anchor', 'middle').attr('class', 't1 bold halo').style('font-size', '11px').text(`5-yr median: ${fmt(Math.round(last.v / 10) * 10)} m`);
+    $('mtnNote').textContent = (noHeight ? `${noHeight} deaths have no recorded altitude. ` : '') + 'Each flower is one death, placed by year and altitude. The line is the 5-year rolling median altitude of death.';
   }
 
   // camera move between overview and zoom
