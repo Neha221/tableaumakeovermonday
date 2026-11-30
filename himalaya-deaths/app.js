@@ -324,6 +324,8 @@ function ridgePath(cx, baseHW, ySummit, yBase, seed, steps = 14) {
 // approximate camp altitudes on Everest's South Col route (for the zoomed view)
 const CAMPS = { 'Everest': [['Base Camp', 5364], ['Camp 1', 6065], ['Camp 2', 6400], ['Camp 3', 7162], ['Camp 4 · South Col', 7906]] };
 let lastLayout = null;
+const FLOWER = { k0: 1, pos: new Map() };
+function flowerTf(i, s) { const p = FLOWER.pos.get(i) || [0, 0]; return `translate(${p[0].toFixed(1)},${p[1].toFixed(1)}) rotate(${(D.rand[i] * 72).toFixed(0)}) scale(${(FLOWER.k0 * s).toFixed(3)})`; }
 let storyHL = null;
 let pinned = -1;
 function renderMountain() {
@@ -380,7 +382,11 @@ function renderMountain() {
     root.append('g').attr('class', 'hist');
     d3.select(el).append('button').attr('type', 'button').attr('class', 'backbtn').text('← All peaks')
       .on('click', () => { S.peak = -1; update(); });
-    svg.on('click', e => { if (e.target.tagName !== 'circle') unpin(); });
+    svg.on('click', e => { if (!e.target.closest || !e.target.closest('.dot')) unpin(); });
+    // flower mark: five petals around a pale centre, unit size ~ radius 5
+    const fl = defs.append('g').attr('id', 'flower');
+    fl.append('path').attr('d', d3.range(5).map(k => { const a = k / 5 * 2 * Math.PI - Math.PI / 2, cx = Math.cos(a) * 2.6, cy = Math.sin(a) * 2.6; return `M${(cx + 2.4).toFixed(2)},${cy.toFixed(2)}a2.4,2.4 0 1,0 -4.8,0a2.4,2.4 0 1,0 4.8,0`; }).join(''));
+    fl.append('circle').attr('r', 1.5).attr('fill', '#fff4cc').attr('stroke', 'none');
   }
   svg.attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
     .attr('role', 'img').attr('aria-label', `Deaths plotted by altitude: ${deaths.length} deaths with recorded altitude.`);
@@ -536,24 +542,29 @@ function renderMountain() {
   const playYear = playing ? S.y1 : null;
   const isGlow = i => (playYear !== null && D.year[i] === playYear) || (storyHL && storyHL(i) && S.theme === 'dark') || i === pinned;
   const baseOp = i => storyHL ? (storyHL(i) ? 1 : 0.07) : hoverBand ? (D.dh[i] >= hoverBand[0] && D.dh[i] < hoverBand[1] ? 0.95 : 0.1) : 0.92;
-  const dots = root.select('.dots').selectAll('circle.dot').data(deaths, i => i);
-  dots.exit().interrupt().transition().duration(250).attr('r', 0).remove();
+  const k0 = r / 3.8 * 1.3;
+  const tf = (i, yy, s = 1) => `translate(${posX(i).toFixed(1)},${yy.toFixed(1)}) rotate(${(D.rand[i] * 72).toFixed(0)}) scale(${(k0 * s).toFixed(3)})`;
+  const sz = i => i === pinned ? 2 : 1;
+  FLOWER.k0 = k0;
+  deaths.forEach(i => { FLOWER.pos.set(i, [posX(i), yc(D.dh[i])]); });
+  const dots = root.select('.dots').selectAll('use.dot').data(deaths, i => i);
+  dots.exit().interrupt().transition().duration(250).attr('opacity', 0).remove();
   const falling = drop || playYear !== null;
-  const ent = dots.enter().append('circle').attr('class', 'dot')
-    .attr('cx', posX).attr('cy', i => falling ? -m.t - 30 : yc(D.dh[i])).attr('r', falling ? r : 0);
+  const ent = dots.enter().append('use').attr('class', 'dot').attr('href', '#flower')
+    .attr('transform', i => falling ? tf(i, -m.t - 30) : tf(i, yc(D.dh[i]), 0.01));
   const all = ent.merge(dots);
-  all.attr('fill', colorOf).attr('stroke', 'var(--card)').attr('stroke-width', 1)
+  all.attr('fill', colorOf).attr('stroke', 'var(--card)').attr('stroke-width', 0.45).attr('stroke-opacity', 0.7)
     .attr('filter', i => isGlow(i) ? 'url(#glow)' : null)
     .attr('opacity', baseOp)
     .attr('tabindex', -1)
-    .on('pointerenter', (e, i) => { d3.select(e.currentTarget).raise().attr('r', r * 2); if (pinned < 0) showMemo(i, posX(i) + m.l, W); })
-    .on('pointerleave', (e, i) => { d3.select(e.currentTarget).attr('r', i === pinned ? r * 2 : r); if (pinned < 0) hideMemo(); })
+    .on('pointerenter', (e, i) => { d3.select(e.currentTarget).raise().interrupt().attr('transform', tf(i, yc(D.dh[i]), 2.1)); if (pinned < 0) showMemo(i, posX(i) + m.l, W); })
+    .on('pointerleave', (e, i) => { d3.select(e.currentTarget).attr('transform', tf(i, yc(D.dh[i]), sz(i))); if (pinned < 0) hideMemo(); })
     .on('click', (e, i) => { e.stopPropagation(); pin(i, posX(i) + m.l, W); });
   if (drop) {
     const yrs = d3.extent(deaths, i => D.year[i]);
-    ent.transition().delay(i => (D.year[i] - yrs[0]) / Math.max(1, yrs[1] - yrs[0]) * 2600 + D.rand[i] * 250).duration(850).ease(d3.easeQuadIn).attr('cy', i => yc(D.dh[i]));
+    ent.transition().delay(i => (D.year[i] - yrs[0]) / Math.max(1, yrs[1] - yrs[0]) * 2600 + D.rand[i] * 250).duration(850).ease(d3.easeQuadIn).attr('transform', i => tf(i, yc(D.dh[i])));
   } else if (playYear !== null) {
-    ent.transition().delay(i => D.rand[i] * 120).duration(650).ease(d3.easeQuadIn).attr('cy', i => yc(D.dh[i]));
+    ent.transition().delay(i => D.rand[i] * 120).duration(650).ease(d3.easeQuadIn).attr('transform', i => tf(i, yc(D.dh[i])));
     const st = root.select('.streaks');
     ent.each(i => {
       const x = posX(i), yy = yc(D.dh[i]);
@@ -562,9 +573,9 @@ function renderMountain() {
         .transition().duration(500).attr('y1', yy).attr('opacity', 0).remove();
     });
   } else {
-    ent.transition().duration(500).delay(i => D.rand[i] * 250).attr('r', r);
+    ent.transition().duration(500).delay(i => D.rand[i] * 250).attr('transform', i => tf(i, yc(D.dh[i])));
   }
-  dots.interrupt().transition().duration(T).ease(d3.easeCubicInOut).attr('cx', posX).attr('cy', i => yc(D.dh[i])).attr('r', i => i === pinned ? r * 2 : r);
+  dots.interrupt().transition().duration(T).ease(d3.easeCubicInOut).attr('transform', i => tf(i, yc(D.dh[i]), sz(i)));
   if (!deaths.length) lab.append('text').attr('class', 't1').attr('x', iw / 2).attr('y', ih / 2).attr('text-anchor', 'middle').text('No deaths match these filters');
 
   // marginal histogram
@@ -587,10 +598,10 @@ function renderMountain() {
       if (b.n && bh >= 9) g.append('text').attr('x', hx(b.n) + 4).attr('y', bh / 2 + 3.5).attr('class', 'num').style('font-size', '10px').text(b.n);
     });
     bg.style('cursor', 'crosshair')
-      .on('pointerenter', (e, b) => { hoverBand = [b.b0, b.b1]; root.selectAll('circle.dot').attr('opacity', i => D.dh[i] >= b.b0 && D.dh[i] < b.b1 ? 0.95 : 0.1);
+      .on('pointerenter', (e, b) => { hoverBand = [b.b0, b.b1]; root.selectAll('.dot').attr('opacity', i => D.dh[i] >= b.b0 && D.dh[i] < b.b1 ? 0.95 : 0.1);
         showTip(e, `<div class="tt">${fmt(b.b0)}–${fmt(b.b1)} m</div><table><tr><td>Deaths</td><td class="n">${fmt(b.n)}</td></tr><tr><td>Share</td><td class="n">${allD.length ? Math.round(b.n / allD.length * 100) : 0}%</td></tr></table>`); })
       .on('pointermove', moveTip)
-      .on('pointerleave', () => { hoverBand = null; root.selectAll('circle.dot').attr('opacity', baseOp); hideTip(); });
+      .on('pointerleave', () => { hoverBand = null; root.selectAll('.dot').attr('opacity', baseOp); hideTip(); });
     const hs = allD.map(i => D.dh[i]).sort(d3.ascending);
     const med = d3.quantileSorted(hs, 0.5);
     if (med) {
@@ -634,14 +645,14 @@ function showMemo(i, x, W) {
 function hideMemo() { $('memo').classList.remove('on'); }
 function pin(i, x, W) {
   const prev = pinned; pinned = i;
-  d3.selectAll('#mtn circle.dot').filter(j => j === prev).attr('r', W < 600 ? 3 : 3.8).attr('filter', null);
-  d3.selectAll('#mtn circle.dot').filter(j => j === i).attr('filter', 'url(#glow)');
+  d3.selectAll('#mtn .dot').filter(j => j === prev).attr('transform', j => flowerTf(j, 1)).attr('filter', null);
+  d3.selectAll('#mtn .dot').filter(j => j === i).raise().attr('transform', j => flowerTf(j, 2)).attr('filter', 'url(#glow)');
   showMemo(i, x, W); $('memo').classList.add('pinned');
 }
 function unpin() {
   if (pinned < 0) return;
   const prev = pinned; pinned = -1;
-  d3.selectAll('#mtn circle.dot').filter(j => j === prev).attr('r', $('mtn').clientWidth < 600 ? 3 : 3.8).attr('filter', null);
+  d3.selectAll('#mtn .dot').filter(j => j === prev).attr('transform', j => flowerTf(j, 1)).attr('filter', null);
   $('memo').classList.remove('pinned'); hideMemo();
 }
 
@@ -660,12 +671,12 @@ function buildScenes() {
   const ratio = (hd[1] / hm[1]) / (hd[0] / hm[0]);
   const ss = D.dict.peak_name.map((n, k) => [k, all.filter(i => D.peak[i] === k).length]).sort((a, b) => b[1] - a[1]);
   SCENES = [
-    { title: `${fmt(all.length)} lives`, body: `Since ${YEAR_MIN}, <b>${fmt(all.length)} people</b> have died on expeditions to Nepal’s peaks. Each dot is one of them, falling in the order they died and landing at the altitude where it happened.`, set: s => {}, drop: true },
+    { title: `${fmt(all.length)} lives`, body: `Since ${YEAR_MIN}, <b>${fmt(all.length)} people</b> have died on expeditions to Nepal’s peaks. Each flower is one of them, falling in the order they died and landing at the altitude where it happened.`, set: s => {}, drop: true },
     { title: 'Everest takes the most', body: `Everest alone accounts for <b>${nEv} deaths</b>, more than ${D.dict.peak_name[ss[1][0]]} and ${D.dict.peak_name[ss[2][0]]} combined. The dotted ledges mark its camps on the South Col route.`, set: s => { s.peak = ev; } },
     { title: 'The death zone', body: `<b>${fmt(n8)} deaths</b> (${Math.round(n8 / withH.length * 100)}% of those with a recorded altitude) happened above 8,000 m, where each breath holds roughly a third of the oxygen at sea level.`, set: s => {}, hl: i => D.dh[i] > DEATH_ZONE },
     { title: 'Avalanches strike lower', body: `Avalanches are the single biggest killer: <b>${av.length} deaths</b>, and <b>${Math.round(avH / av.length * 100)}%</b> of them were hired staff. They hit at a median of ${fmt(avMed)} m, on the approach slopes and icefalls that porters and Sherpas cross again and again.`, set: s => { s.colorBy = 'cause'; }, hl: i => D.cg[i] === 0 },
     { title: 'Hired vs the clients', body: `Hired staff die at <b>${fmt1(ratio)}×</b> the rate of the expedition members they work for: ${fmt2(hd[1] / hm[1] * 100)} vs ${fmt2(hd[0] / hm[0] * 100)} deaths per 100.`, set: s => { s.colorBy = 'hired'; } },
-    { title: 'Now it’s yours', body: 'Filter by role, country, season or years. Click a summit to zoom in, click a dot to read its record, or press play to watch the decades unfold.', set: s => {}, end: true }
+    { title: 'Now it’s yours', body: 'Filter by role, country, season or years. Click a summit to zoom in, click a flower to read its record, or press play to watch the decades unfold.', set: s => {}, end: true }
   ];
 }
 function startStory() {
