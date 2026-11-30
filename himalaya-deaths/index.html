@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deaths in the Himalaya, 1905–2019</title>
+<meta name="description" content="Interactive explorer of deaths on Nepal Himalayan expeditions: who dies, when, where on the mountain, and how.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 28 L12 10 L16 16 L21 6 L30 28Z' fill='%23338ced'/%3E%3Cpath d='M18.5 11 L21 6 L23.6 11.4 L21.5 10.4 L20 12Z' fill='white'/%3E%3C/svg%3E">
+</head>
+<body>
+<div id="app" class="viz-root">
+  <nav class="filters" id="filters" aria-label="Filters">
+    <div class="fgroup years">
+      <button class="play" id="play" type="button" aria-label="Play through the years" title="Play through the years">
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path id="playIcon" d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
+      </button>
+      <strong id="yearText" class="yeartext">1905–2019</strong>
+    </div>
+    <div class="fgroup"><div class="chips" id="roleChips" role="group" aria-label="Role filter"></div></div>
+    <div class="fgroup"><div class="seg" id="hiredSeg" role="group" aria-label="Hired filter"></div></div>
+    <div class="fgroup"><div class="seg" id="seasonSeg" role="group" aria-label="Season filter"></div></div>
+    <label class="fgroup"><span class="sr">Country</span><select id="countrySel" aria-label="Country"></select></label>
+    <label class="fgroup"><span class="sr">Peak</span><select id="peakSel" aria-label="Peak"></select></label>
+    <div class="fgroup right">
+      <button type="button" class="ghost" id="reset">Reset</button>
+      <button type="button" class="ghost" id="themeBtn" aria-label="Toggle light or dark theme" title="Toggle light / dark">Light</button>
+    </div>
+  </nav>
+
+  <section class="stage" id="stage" aria-label="Where on the mountain people died">
+    <div class="stage-inner">
+      <header class="top">
+        <div class="titleblock">
+          <h1>Deaths in the Himalaya</h1>
+          <p class="sub"><span id="subRange">1905–2019</span> · every recorded death on Nepal expeditions, placed at the altitude where it happened</p>
+        </div>
+        <div class="kpis" id="kpis" aria-live="polite"></div>
+      </header>
+      <div class="stagebar">
+        <div class="legend" id="legend"></div>
+        <div class="controls">
+          <button type="button" class="storybtn" id="storyBtn">▶ Watch the story</button>
+          <div class="seg" id="xSeg" aria-label="Layout"></div>
+          <div class="seg" id="colorSeg" aria-label="Colour by"></div>
+        </div>
+      </div>
+      <div class="active" id="activeFilters" aria-live="polite"></div>
+      <div class="chart" id="mtn"></div>
+      <p class="note" id="mtnNote"></p>
+      <aside class="memo" id="memo" aria-live="polite"></aside>
+      <div class="story" id="story" role="region" aria-label="Story"></div>
+    </div>
+  </section>
+
+  <p class="insight" id="insight" aria-live="polite"></p>
+  <h2 class="deeper">Dig deeper</h2>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="card-head"><div><h2>Does your role decide your odds?</h2>
+        <p class="hint">Deaths (left) and deaths per 100 expedition members (right). Click a role to filter.</p></div></div>
+      <div class="chart" id="roles"></div>
+      <div id="hiredCmp" class="hiredcmp"></div>
+      <div id="drill" class="drill"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><div><h2>How has this trended over the years?</h2>
+        <p class="hint">Drag across the bars to choose years. Double-click to clear.</p></div></div>
+      <div class="chart" id="trend"></div>
+      <div class="chart" id="rate"></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="card-head"><div><h2>Which country leads each role?</h2>
+        <p class="hint">Shading is ranked within each role column; ★ marks the leader. Click a cell to filter.</p></div>
+        <div class="controls"><div class="ctl"><span class="flabel">Measure</span><div class="seg" id="metricSeg"></div></div></div>
+      </div>
+      <div class="chart" id="grid"></div>
+      <p class="leaders" id="leaders"></p>
+    </section>
+    <section class="card">
+      <div class="card-head"><div><h2>How did they die?</h2>
+        <p class="hint">Deaths by cause, and the median altitude where each cause strikes.</p></div></div>
+      <div class="chart" id="causes"></div>
+      <div class="tablebar">
+        <button type="button" class="ghost" id="tableBtn">View deaths as a table</button>
+        <button type="button" class="ghost" id="csvBtn">Download filtered CSV</button>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <p>Source: The Himalayan Database (via TidyTuesday), 76,519 expedition-member records on 391 Nepal peaks. “Members” counts each person once per expedition. Death rate = deaths per 100 expedition members.
+    <span id="caveat">Porters and base-camp staff are usually only recorded when something happens to them, so their death rate is heavily inflated.</span></p>
+  </footer>
+
+  <dialog id="tableDlg" aria-label="Deaths table">
+    <div class="dlghead"><h3 id="tableTitle">Deaths</h3><button type="button" class="ghost" id="closeDlg">Close</button></div>
+    <div class="tablewrap"><table id="deathTable"></table></div>
+  </dialog>
+  <div id="tip" class="tip" role="tooltip"></div>
+</div>
+<script src="vendor/d3.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
