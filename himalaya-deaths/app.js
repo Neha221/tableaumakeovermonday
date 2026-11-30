@@ -164,21 +164,18 @@ function segment(el, items, get, set) {
 }
 const segs = [];
 function buildControls() {
-  const opt = (el, items, onChange) => { el.innerHTML = items.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join(''); el.addEventListener('change', () => { onChange(el.value); update(); }); };
-  opt($('roleSel'), [[-1, 'All roles'], ...GROUPS.map((g, k) => [k, g]), ['m', 'Several roles']], v => { if (v !== 'm') { S.groups = +v < 0 ? new Set() : new Set([+v]); S.rrole = -1; } });
-  $('roleSel').querySelector('option[value=m]').disabled = true;
-  opt($('hiredSel'), [[-1, 'Everyone'], [1, 'Hired staff'], [0, 'Not hired']], v => S.hired = +v);
-  opt($('seasonSel'), [[-1, 'All seasons'], ...SEASONS.map((x, k) => [k, x])], v => S.season = +v);
-  opt($('causeSel'), [[-1, 'All causes'], ...CAUSES.map((x, k) => [k, x])], v => S.cause = +v);
+  const opt = (el, items, onChange) => { if (items) el.innerHTML = items.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join(''); el.addEventListener('change', () => { onChange(el.value); update(); }); };
+  opt($('roleSel'), null, v => { if (v !== 'm') { S.groups = +v < 0 ? new Set() : new Set([+v]); S.rrole = -1; } });
+  opt($('hiredSel'), null, v => S.hired = +v);
+  opt($('seasonSel'), null, v => S.season = +v);
+  opt($('causeSel'), null, v => S.cause = +v);
   opt($('colorSel'), Object.entries(COLOR_MODES).map(([k, m]) => [k, m.label]), v => S.colorBy = v);
   segs.push(segment($('xSeg'), [['peak', 'Mountains'], ['year', 'Timeline']], () => S.xMode, v => S.xMode = v));
   segs.push(segment($('metricSeg'), [['deaths', 'Deaths'], ['members', 'Members'], ['rate', 'Death rate']], () => S.metric, v => S.metric = v));
 
   const cs = $('countrySel');
-  cs.innerHTML = `<option value="-1">All countries</option>` + D.countryOrder.map(k => `<option value="${k}">${esc(D.dict.citizenship[k])} (${D.countryDeaths.get(k) || 0})</option>`).join('');
   cs.addEventListener('change', () => { S.country = +cs.value; update(); });
   const ps = $('peakSel');
-  ps.innerHTML = `<option value="-1">All peaks</option>` + D.peakOrder.map(k => `<option value="${k}">${esc(D.dict.peak_name[k])} (${D.peakDeaths.get(k) || 0})</option>`).join('');
   ps.addEventListener('change', () => { S.peak = +ps.value; update(); });
 
   $('reset').addEventListener('click', () => { const keep = { colorBy: S.colorBy, xMode: S.xMode, metric: S.metric, theme: S.theme }; S = Object.assign(DEFAULT(), keep, { y0: YEAR_MIN, y1: YEAR_MAX }); stopPlay(); update(); });
@@ -198,8 +195,8 @@ function buildControls() {
 }
 function syncControls() {
   segs.forEach(s => s._sync());
+  refreshOptions();
   $('roleSel').value = S.groups.size === 0 ? -1 : S.groups.size === 1 ? [...S.groups][0] : 'm';
-  $('roleSel').querySelector('option[value=m]').textContent = `${S.groups.size} roles`;
   $('hiredSel').value = S.hired; $('seasonSel').value = S.season; $('causeSel').value = S.cause; $('colorSel').value = S.colorBy;
   [['roleSel', S.groups.size > 0 || S.rrole >= 0], ['hiredSel', S.hired >= 0], ['seasonSel', S.season >= 0], ['causeSel', S.cause >= 0], ['countrySel', S.country >= 0], ['peakSel', S.peak >= 0]]
     .forEach(([id, on]) => $(id).parentElement.classList.toggle('on', on));
@@ -212,6 +209,30 @@ function syncControls() {
   const nActive = [S.y0 !== YEAR_MIN || S.y1 !== YEAR_MAX, S.groups.size > 0 || S.rrole >= 0, S.hired >= 0, S.season >= 0, S.cause >= 0, S.country >= 0, S.peak >= 0].filter(Boolean).length;
   $('reset').textContent = `Clear all (${nActive})`;
   $('reset').classList.toggle('on', nActive > 0);
+}
+// Each dropdown lists only values that have deaths under the other active filters, with counts.
+function refreshOptions() {
+  const count = (ex, key, n) => { const c = new Float64Array(n); let tot = 0; scan(ex, (i, dead) => { if (dead) { c[key(i)]++; tot++; } }); return [c, tot]; };
+  const fill = (el, allLabel, entries, selected, extra = '') => {
+    const [c, tot] = entries;
+    const html = `<option value="-1">${allLabel} (${fmt(tot)})</option>` + entries[2].filter(k => c[k] > 0 || k === selected)
+      .map(k => `<option value="${k}">${esc(entries[3](k))} (${fmt(c[k])})</option>`).join('') + extra;
+    if (el._html !== html) { el.innerHTML = html; el._html = html; }
+  };
+  const order = c => d3.range(c.length).sort((a, b) => c[b] - c[a]);
+  let e = count('group', i => D.group[i], 6);
+  const multi = S.groups.size > 1 ? `<option value="m" disabled>${S.groups.size} roles</option>` : '';
+  fill($('roleSel'), 'All roles', [...e, d3.range(6), k => GROUPS[k]], S.groups.size === 1 ? [...S.groups][0] : -2, multi);
+  e = count('hired', i => D.hired[i], 2);
+  fill($('hiredSel'), 'Everyone', [...e, [1, 0], k => k ? 'Hired staff' : 'Not hired'], S.hired);
+  e = count('season', i => Math.max(0, D.season4[i]), 4);
+  fill($('seasonSel'), 'All seasons', [...e, d3.range(4), k => SEASONS[k]], S.season);
+  e = count('cause', i => D.cg[i], 6);
+  fill($('causeSel'), 'All causes', [...e, order(e[0]), k => CAUSES[k]], S.cause);
+  e = count('country', i => D.cit[i], D.dict.citizenship.length);
+  fill($('countrySel'), 'All countries', [...e, order(e[0]), k => D.dict.citizenship[k]], S.country);
+  e = count('peak', i => D.peak[i], D.dict.peak_name.length);
+  fill($('peakSel'), 'All peaks', [...e, order(e[0]), k => D.dict.peak_name[k]], S.peak);
 }
 function applyTheme() { document.documentElement.dataset.theme = S.theme; const b = $('themeBtn'); if (b) b.textContent = S.theme === 'dark' ? '☀ Light' : '☾ Dark'; }
 
