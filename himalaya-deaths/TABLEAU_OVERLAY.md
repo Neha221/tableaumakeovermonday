@@ -22,6 +22,7 @@ https://neha221.github.io/tableaumakeovermonday/himalaya-deaths/?story=0&view=he
 | `view=hero` | Shows only the mountain view: KPIs, filters, mountain and timeline dock. The page title and the "Understanding the loss" charts are hidden. This is best for overlays. |
 | `theme=light` | Light theme, to match a light dashboard (the default is dark). |
 | `bg=transparent` | Removes the page background so the dashboard can show through behind the mountain. See the note in step 5. |
+| `palette=rhododendron` | Colour family. The default is `marigold`; also `rhododendron`, `glacier`, `dusk`, or `classic` for the original multi-colour palette. |
 | `layout=year` | Opens in the Timeline layout instead of Mountains. |
 | `color=role` / `cause` / `hired` / `season` / `decade` | Sets what the flowers are coloured by. |
 | `years=1990-2019` | Year range. |

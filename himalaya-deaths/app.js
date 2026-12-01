@@ -16,6 +16,30 @@ const PALETTE = {
   dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23'],
   light: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17']
 };
+// single-hue palettes: one hue, six lightness steps (brightest = first category)
+const MONO = {
+  glacier: { name: 'Glacier', h: 245, c: 42 },
+  marigold: { name: 'Marigold', h: 72, c: 62 },
+  rhododendron: { name: 'Rhododendron', h: 12, c: 58 },
+  dusk: { name: 'Dusk', h: 295, c: 40 }
+};
+const MONO_L = { dark: [90, 78, 67, 57, 47, 38], light: [26, 36, 46, 56, 66, 75] };
+let PAL_NAME = 'marigold';
+function hclHex(h, c, l) { const k = d3.hcl(h, c, l); return k.displayable() ? k.formatHex() : d3.hcl(h, c * 0.75, l).formatHex(); }
+function monoRamp(m, theme) { return MONO_L[theme].map((l, i) => hclHex(m.h, m.c * (i === 0 || i === 5 ? 0.8 : 1), l)); }
+function applyPalette() {
+  const m = MONO[PAL_NAME], st = document.documentElement.style;
+  const vars = ['--accent', '--zone-line', '--zone', '--sky-glow', '--flower-core', '--on-accent'];
+  if (!m) { vars.forEach(v => st.removeProperty(v)); return; }
+  const dark = S.theme === 'dark';
+  const acc = hclHex(m.h, m.c + 6, dark ? 62 : 48), zl = hclHex(m.h, m.c + 10, dark ? 70 : 42);
+  st.setProperty('--accent', acc);
+  st.setProperty('--zone-line', zl);
+  st.setProperty('--on-accent', d3.hcl(acc).l > 58 ? '#0b0f15' : '#ffffff');
+  st.setProperty('--zone', d3.color(zl).copy({ opacity: dark ? 0.08 : 0.07 }).formatRgb());
+  st.setProperty('--sky-glow', d3.color(acc).copy({ opacity: dark ? 0.16 : 0.1 }).formatRgb());
+  st.setProperty('--flower-core', hclHex(m.h, 18, dark ? 97 : 98));
+}
 const Y_MIN = 3000, Y_MAX = 9000, DEATH_ZONE = 8000;
 const fmt = d3.format(',');
 const fmt1 = d3.format('.1f');
@@ -101,9 +125,11 @@ const isDeath = (i, ex) => D.died[i] === 1 && (ex === 'cause' || S.cause < 0 || 
 function scan(ex, fn) { for (let i = 0; i < D.n; i++) if (pass(i, ex)) fn(i, isDeath(i, ex)); }
 
 // ---------- color ----------
-function pal() { return PALETTE[S.theme]; }
+function pal() { const m = MONO[PAL_NAME]; return m ? monoRamp(m, S.theme) : PALETTE[S.theme]; }
 function decadeColor(dec) {
   const t = (dec - 1950) / (2010 - 1950);
+  const m = MONO[PAL_NAME];
+  if (m) { const L = S.theme === 'dark' ? [34, 90] : [80, 28]; return hclHex(m.h, m.c, L[0] + (L[1] - L[0]) * Math.max(0, Math.min(1, t))); }
   const interp = S.theme === 'dark' ? d3.interpolateRgb('#1757ac', '#cce3fd') : d3.interpolateRgb('#9dc8f7', '#0e3d7e');
   return interp(Math.max(0, Math.min(1, t)));
 }
@@ -234,7 +260,7 @@ function refreshOptions() {
   e = count('peak', i => D.peak[i], D.dict.peak_name.length);
   fill($('peakSel'), 'All peaks', [...e, order(e[0]), k => D.dict.peak_name[k]], S.peak);
 }
-function applyTheme() { document.documentElement.dataset.theme = S.theme; const b = $('themeBtn'); if (b) b.textContent = S.theme === 'dark' ? '☀ Light' : '☾ Dark'; }
+function applyTheme() { document.documentElement.dataset.theme = S.theme; applyPalette(); const b = $('themeBtn'); if (b) b.textContent = S.theme === 'dark' ? '☀ Light' : '☾ Dark'; }
 
 function update() { if (story) { story = null; storyHL = null; $('story').classList.remove('on'); } renderAll(); writeUrl(); }
 function setBarH() { document.documentElement.style.setProperty('--barH', ($('stage').offsetTop + 6) + 'px'); }
@@ -397,7 +423,7 @@ function renderMountain() {
     const petal = a => { const rot = (px, py) => [px * Math.cos(a) - py * Math.sin(a), px * Math.sin(a) + py * Math.cos(a)].map(v => v.toFixed(2)).join(',');
       return `M${rot(0, -0.6)}C${rot(2.3, -1.6)} ${rot(1.9, -4.6)} ${rot(0, -5.2)}C${rot(-1.9, -4.6)} ${rot(-2.3, -1.6)} ${rot(0, -0.6)}Z`; };
     fl.append('path').attr('d', d3.range(5).map(k => petal(k / 5 * 2 * Math.PI)).join(''));
-    fl.append('circle').attr('r', 1.35).attr('fill', '#ffe08a').attr('stroke', 'rgba(0,0,0,.25)').attr('stroke-width', 0.3);
+    fl.append('circle').attr('r', 1.35).style('fill', 'var(--flower-core)').attr('stroke', 'rgba(0,0,0,.25)').attr('stroke-width', 0.3);
   }
   svg.attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
     .attr('role', 'img').attr('aria-label', `${deaths.length} lives lost, each placed at the altitude where it happened.`);
@@ -1259,6 +1285,7 @@ function readUrl() {
   if (['peak', 'year'].includes(p.get('layout'))) S.xMode = p.get('layout');
   if (['deaths', 'members', 'rate'].includes(p.get('measure'))) S.metric = p.get('measure');
   if (['dark', 'light'].includes(p.get('theme'))) S.theme = p.get('theme');
+  if (MONO[p.get('palette')] || p.get('palette') === 'classic') PAL_NAME = p.get('palette');
   // embed helpers for Tableau overlays: ?view=hero shows only the mountain, ?bg=transparent drops the page background
   if (p.get('view') === 'hero') document.documentElement.classList.add('hero-only');
   if (p.get('bg') === 'transparent') document.documentElement.classList.add('bg-clear');
@@ -1277,6 +1304,7 @@ function writeUrl() {
   if (S.xMode !== 'peak') p.set('layout', S.xMode);
   if (S.metric !== 'deaths') p.set('measure', S.metric);
   if (S.theme !== 'dark') p.set('theme', S.theme);
+  if (PAL_NAME !== 'marigold') p.set('palette', PAL_NAME);
   try { history.replaceState(null, '', location.pathname + location.search + (p.toString() ? '#' + p.toString() : '')); } catch (e) { /* sandboxed iframe */ }
 }
 
