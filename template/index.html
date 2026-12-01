@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makeover Monday</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="viz-root">
+  <header class="masthead">
+    <div class="titleblock">
+      <h1 id="title">Title</h1>
+      <p class="sub" id="subtitle"></p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </header>
+
+  <nav class="toolbar" id="filters" aria-label="Filters">
+    <span class="tlabel">Filter</span>
+    <span id="filterPills"></span>
+    <button class="clearall" id="reset" type="button">Clear all</button>
+    <button class="themebtn" id="themeBtn" type="button">☀ Light</button>
+  </nav>
+
+  <section class="stage" id="stage">
+    <div class="chartbar">
+      <label class="fsel plain"><span>Colour by</span><select id="colorSel"></select></label>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="hero" id="hero"></div>
+    <div class="dock" id="dock">
+      <button class="dockbtn" id="storyBtn" type="button" aria-pressed="false">▤ <span id="storyLabel">Watch the story</span></button>
+      <button class="play" id="play" type="button" aria-label="Play through the years">▶</button>
+      <div class="timeline" id="timeline"></div>
+      <div class="yearread"><b id="yearText"></b><small>drag to choose years</small></div>
+    </div>
+    <p class="note" id="heroNote"></p>
+    <aside class="card" id="card" hidden></aside>
+    <div class="story" id="story" role="dialog" aria-live="polite"></div>
+  </section>
+
+  <p class="insight" id="insight"></p>
+
+  <h2 class="deeper">Understanding the numbers</h2>
+  <section class="grid2">
+    <article class="panel">
+      <h2 id="byTitle">Who is most affected?</h2>
+      <p class="hint" id="byHint">Count (left) and rate per 100 (right). Click a bar to filter.</p>
+      <div id="byChart"></div>
+    </article>
+    <article class="panel">
+      <h2>How has it changed over time?</h2>
+      <p class="hint">Each bar is one year, split by the colour you chose above.</p>
+      <div id="trendChart"></div>
+    </article>
+  </section>
+  <p class="tablerow"><button class="linkbtn" id="tableBtn" type="button">View the records</button> · <button class="linkbtn" id="csvBtn" type="button">Download CSV</button></p>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+<dialog id="tableDlg"><form method="dialog"><h3 id="tableTitle">Records</h3><div id="tableWrap"></div><button>Close</button></form></dialog>
+<div class="tip" id="tip" role="tooltip"></div>
+<script src="vendor/d3.min.js"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
