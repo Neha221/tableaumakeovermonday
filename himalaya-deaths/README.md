@@ -1,4 +1,4 @@
-# Deaths in the Himalaya — interactive data app
+# The Ones We Lost Along the Way: lives lost in the Himalaya
 
 A static D3 web app exploring 1,106 deaths among 76,519 expedition members on Nepal Himalayan peaks (1905–2019).
 Built for GitHub Pages and for embedding as a **Web Page** object in a Tableau dashboard.
@@ -17,6 +17,10 @@ Built for GitHub Pages and for embedding as a **Web Page** object in a Tableau d
 Commit this folder to the repo (root or `/docs`), then Settings → Pages → Deploy from branch.
 
 ## Embed in Tableau
+**Using it as a floating overlay on top of a dashboard (with a Show/Hide button and URL actions)? See [TABLEAU_OVERLAY.md](TABLEAU_OVERLAY.md).**
+
+Overlay-friendly options: `?story=0&view=hero` shows only the mountain view, and `bg=transparent` drops the page background.
+
 Add a **Web Page** object pointing at the Pages URL. Filters can be passed in the URL, so Tableau URL actions can drive the app:
 
 ```
