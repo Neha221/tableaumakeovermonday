@@ -1,4 +1,4 @@
-/* The Ones Who Stayed (lives lost in the Himalaya) — static D3 data app.
+/* The Ones We Lost Along the Way (lives lost in the Himalaya) — static D3 data app.
    Data: data/members.json (columnar, built by data/prep.py from the Tableau .tdsx). */
 (() => {
 'use strict';
