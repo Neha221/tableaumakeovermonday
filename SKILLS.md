@@ -1,6 +1,6 @@
 # SKILLS.md: dashboard and visualisation guide
 
-These are the house rules for every Makeover Monday app in this repo. They come from what worked on `himalaya-deaths/` (see CLAUDE.md) and from established dataviz practice. `template/` already implements most of them, so start there.
+These are the house rules for every Makeover Monday app in this repo. They come from what worked on `weeks/2026-11-30-himalaya-deaths/` (see CLAUDE.md) and from established dataviz practice. `template/` already implements most of them, so start there.
 
 ---
 
@@ -133,7 +133,7 @@ Performance: keep the data columnar, do one pass per chart, and render marks wit
   - Cloud and Server admins must allow web objects.
   - Transparency is respected in web viewers, not always in Desktop.
   - CSV download may be blocked in Desktop's browser.
-- Copy `himalaya-deaths/TABLEAU_OVERLAY.md` into each week's folder and adapt the parameter table.
+- Copy `weeks/2026-11-30-himalaya-deaths/TABLEAU_OVERLAY.md` into each week's folder and adapt the parameter table.
 
 ## 9. Accessibility
 

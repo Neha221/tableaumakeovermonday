@@ -19,8 +19,8 @@ It runs on a synthetic demo dataset, so you can see everything before plugging i
 ## Start a new week
 
 ```bash
-cp -r template <slug>            # e.g. coffee-prices
-cd <slug>
+cp -r template weeks/2026-12-07-coffee-prices    # weeks/<YYYY-MM-DD of that Monday>-<slug>
+cd weeks/2026-12-07-coffee-prices
 python data/prep.py path/to/rows.csv --year Year --value Price --flag Event \
     --dim region=Region --dim type=Type          # writes data/data.json
 python -m http.server 8000                       # open http://localhost:8000
@@ -44,7 +44,7 @@ python -m http.server 8000                       # open http://localhost:8000
 4. **`data/prep.py`:** group raw categories into 4–8 meaningful buckets before writing JSON. Keep the output columnar.
 5. **Before shipping:**
    - bump `?v=` on `app.js` and `style.css` in `index.html`
-   - copy and adapt `../himalaya-deaths/TABLEAU_OVERLAY.md`
+   - copy and adapt `../weeks/2026-11-30-himalaya-deaths/TABLEAU_OVERLAY.md`, and add the week to the root `index.html` and `README.md`
    - run the QA checklist in SKILLS.md §10
 
-The reference build with more advanced patterns (camera zoom, procedural mountains, memorial card, insight sentence) is `../himalaya-deaths/`.
+The reference build with more advanced patterns (camera zoom, procedural mountains, memorial card, insight sentence) is `../weeks/2026-11-30-himalaya-deaths/`.

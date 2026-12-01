@@ -2,14 +2,14 @@
 
 This repo holds one bespoke, interactive data app per Makeover Monday dataset. Each app is a static D3 page, served by GitHub Pages and shown in a Tableau dashboard through a Web Page object.
 
-- Live site: `https://neha221.github.io/tableaumakeovermonday/<folder>/`
-- Each week gets its own folder at the repo root, for example `himalaya-deaths/`.
+- Live site: `https://neha221.github.io/tableaumakeovermonday/` lists every week. Each app is at `https://neha221.github.io/tableaumakeovermonday/weeks/<YYYY-MM-DD>-<slug>/`.
+- **Each week gets its own folder:** `weeks/<YYYY-MM-DD>-<slug>/`, where the date is that week's Makeover Monday (a Monday) and the slug is short kebab-case. Example: `weeks/2026-11-30-himalaya-deaths/`.
 - Start new weeks from `template/` using the `makeover-builder` agent (`.claude/agents/makeover-builder.md`).
 - Design and build rules live in [SKILLS.md](SKILLS.md). Read it before you write any chart code.
 
 ## Repo conventions
 
-- **One folder per week:** `<slug>/` holds `index.html`, `style.css`, `app.js`, `data/prep.py`, `data/<name>.json`, and `vendor/d3.min.js`.
+- **One folder per week:** `weeks/<YYYY-MM-DD>-<slug>/` holds `index.html`, `style.css`, `app.js`, `data/prep.py`, `data/<name>.json`, and `vendor/d3.min.js`.
 - **No build step and no CDN:** vendor D3 into the folder, so the app works offline and inside Tableau's embedded browser.
 - **Data comes from the Tableau source:**
   - Unzip the `.tdsx` or `.twbx`, then extract the `.hyper` or CSV.
@@ -18,10 +18,12 @@ This repo holds one bespoke, interactive data app per Makeover Monday dataset. E
 - **Version asset URLs** in `index.html` (`app.js?v=N`, `style.css?v=N`) and bump N on every visual change. GitHub Pages lets browsers cache files for about 10 minutes, and the owner will report that "nothing changed".
 - **Branches and PRs:** branch, open a PR, and merge only when the owner says "merge". Squash-merge.
 - **`.nojekyll`** stays at the root.
+- **Root `index.html`** is the landing page listing every week. Add a card for each new week.
+- **Never break a published URL.** If a folder moves, leave an `index.html` at the old path that forwards with `location.replace(newPath + location.search + location.hash)`, so Tableau URL parameters survive. `himalaya-deaths/` is such a redirect.
 
 ## Week 1: Himalayan expedition deaths ("The Ones We Lost Along the Way")
 
-Folder: `himalaya-deaths/`. Data: Himalayan Database members and peaks, 1905–2019, 76,519 expedition members and 1,106 lives lost.
+Folder: `weeks/2026-11-30-himalaya-deaths/` (moved from `himalaya-deaths/`, which now redirects, because that URL is in published posts and the Tableau dashboard). Data: Himalayan Database members and peaks, 1905–2019, 76,519 expedition members and 1,106 lives lost.
 
 ### What we built
 

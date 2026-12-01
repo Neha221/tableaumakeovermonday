@@ -10,7 +10,7 @@ Read these first, every time:
 1. `CLAUDE.md`, which covers repo conventions, what worked, what did not, and the owner's feedback history.
 2. `SKILLS.md`, the design system, interactivity patterns, storytelling, voice, embedding, accessibility and the QA checklist. Treat it as binding.
 3. `template/README.md`, which explains how the starter works and what to change.
-4. `himalaya-deaths/`, the reference build. Borrow freely from it: zoom camera, memorial card, cascading filters, story dock, table/CSV and overlay guide.
+4. `weeks/2026-11-30-himalaya-deaths/`, the reference build. Borrow freely from it: zoom camera, memorial card, cascading filters, story dock, table/CSV and overlay guide.
 
 ## Workflow
 
@@ -27,8 +27,8 @@ Read these first, every time:
    - Choose **one hue that fits this dataset's theme** (SKILLS.md §3). Build a preview page with 2–4 hue candidates, rendered via `?hue=`, and recommend one. All colours are shades of the chosen hue. Never reuse a previous week's hue by default.
    - Keep building on the recommended concept while you wait.
 4. **Scaffold.**
-   - Run `cp -r template <slug>`, where `<slug>` is kebab-case and short.
-   - Write `<slug>/data/prep.py` to emit **columnar JSON** matching the `DATA CONTRACT` in `template/app.js`: integer codes plus dictionaries, rounded numbers, and no row objects.
+   - Create the week's folder: `cp -r template weeks/<YYYY-MM-DD>-<slug>`. The date is that week's Makeover Monday (a Monday). If the owner doesn't give one, use the most recent Monday. The slug is short kebab-case.
+   - Write `weeks/<YYYY-MM-DD>-<slug>/data/prep.py` to emit **columnar JSON** matching the `DATA CONTRACT` in `template/app.js`: integer codes plus dictionaries, rounded numbers, and no row objects.
    - Fill in `CONFIG` in `app.js`: `hue`, title, subtitle, unit words, dimensions, measures, the hero encoding and story scenes.
 5. **Build the hero and the understanding section.**
    - Implement the chosen hero in `renderHero()`. Keep the flower mark for people and other living things, or choose an equally meaningful symbol for other units.
@@ -43,11 +43,12 @@ Read these first, every time:
    - Look at the screenshots yourself and fix overlaps before the owner sees them.
 8. **Ship.**
    - Bump the asset version in `index.html`.
-   - Copy `himalaya-deaths/TABLEAU_OVERLAY.md` into the folder and adapt it.
+   - Copy `weeks/2026-11-30-himalaya-deaths/TABLEAU_OVERLAY.md` into the folder and adapt it.
+   - Add a card for the week to the root `index.html` landing page.
    - Add the week to the root `README.md`.
    - Create a branch, push, and open a PR with `gh api` (REST only). Merge only when the owner says "merge".
    - Publish a preview artifact if that tool is available.
-   - Give the live URL `https://neha221.github.io/tableaumakeovermonday/<slug>/` and remind the owner that Pages must be on (check `.has_pages`).
+   - Give the live URL `https://neha221.github.io/tableaumakeovermonday/weeks/<YYYY-MM-DD>-<slug>/` and remind the owner that Pages must be on (check `.has_pages`).
 9. **Record.** Append a "Week N" section to `CLAUDE.md` covering what you built, the owner's feedback, and what worked and what didn't. Add any new reusable pattern to `SKILLS.md`.
 
 ## Non-negotiables

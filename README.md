@@ -4,7 +4,9 @@ Bespoke interactive data apps for Tableau Makeover Monday, hosted on GitHub Page
 
 ## Weeks
 
-- [The Ones We Lost Along the Way](https://neha221.github.io/tableaumakeovermonday/himalaya-deaths/): lives lost on Nepal Himalayan expeditions, 1905–2019 (`himalaya-deaths/`)
+Each week lives in its own folder, `weeks/<YYYY-MM-DD>-<slug>/`.
+
+- **2026-11-30** · [The Ones We Lost Along the Way](https://neha221.github.io/tableaumakeovermonday/weeks/2026-11-30-himalaya-deaths/): lives lost on Nepal Himalayan expeditions, 1905–2019 (`weeks/2026-11-30-himalaya-deaths/`)
 
 ## How each week is built
 
