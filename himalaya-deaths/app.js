@@ -1259,6 +1259,9 @@ function readUrl() {
   if (['peak', 'year'].includes(p.get('layout'))) S.xMode = p.get('layout');
   if (['deaths', 'members', 'rate'].includes(p.get('measure'))) S.metric = p.get('measure');
   if (['dark', 'light'].includes(p.get('theme'))) S.theme = p.get('theme');
+  // embed helpers for Tableau overlays: ?view=hero shows only the mountain, ?bg=transparent drops the page background
+  if (p.get('view') === 'hero') document.documentElement.classList.add('hero-only');
+  if (p.get('bg') === 'transparent') document.documentElement.classList.add('bg-clear');
 }
 function writeUrl() {
   if (playing || story) return;

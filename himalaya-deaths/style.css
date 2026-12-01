@@ -354,3 +354,10 @@ body { background:
 .fsel select { max-width: 132px; text-overflow: ellipsis; }
 #roleSel { max-width: 150px; }
 @media (max-width: 900px) { .fsel.plain > span { display: inline; } .fsel select { max-width: 118px; } }
+
+/* ===== embed modes (for Tableau overlays) ===== */
+.hero-only .insight, .hero-only .deeper, .hero-only .grid2, .hero-only .foot, .hero-only .titleblock { display: none; }
+.hero-only .masthead { padding: 8px 0 6px; justify-content: flex-end; }
+.hero-only .viz-root { padding-bottom: 6px; }
+.bg-clear, .bg-clear body { background: transparent !important; }
+.bg-clear .toolbar, .bg-clear .dock { background: color-mix(in srgb, var(--card) 85%, transparent); }
