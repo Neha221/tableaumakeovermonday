@@ -2,7 +2,7 @@
 
 A working, static D3 app that already follows [SKILLS.md](../SKILLS.md). It includes:
 
-- the single-hue Marigold palette, with alternatives via `?palette=`
+- a one-hue colour system: set the week's hue in `CONFIG.hue`, and every colour is a shade of it (preview others with `?hue=`)
 - dark and light themes
 - a hero stage of flower marks
 - legend hover-highlight and click-to-filter
@@ -29,6 +29,7 @@ python -m http.server 8000                       # open http://localhost:8000
 ## What to change
 
 1. **`CONFIG` at the top of `app.js`:**
+   - **`hue`**: the one hue that fits this dataset's theme (SKILLS.md §3)
    - title, subtitle, unit words, event wording and value label/format
    - the `dims` list (one filter pill each; `color: true` adds it to "Colour by")
    - footer source and caveats

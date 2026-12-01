@@ -62,7 +62,8 @@ Folder: `himalaya-deaths/`. Data: Himalayan Database members and peaks, 1905–2
 7. "Filters should only show values with data." Fix: cascading options.
 8. "Make the text more humane, deaths is very sad." Fix: write about people and lives lost, never "deaths" as data points. See SKILLS.md § Voice.
 9. Title: the owner chose **"The Ones We Lost Along the Way"**.
-10. "Use one colour family, and show me a preview before deciding." Fix: four single-hue options on a comparison page with dark and light screenshots. The owner chose **Marigold**.
+10. "Use one colour family, and show me a preview before deciding." Fix: four single-hue options on a comparison page with dark and light screenshots. The owner chose **Marigold** for this week.
+11. For future weeks: **don't reuse Marigold.** Pick one hue that fits each dataset's theme and show every category as shades of it, tuned to the theme. See SKILLS.md §3.
 
 ### What worked
 
@@ -72,7 +73,7 @@ Folder: `himalaya-deaths/`. Data: Himalayan Database members and peaks, 1905–2
 - **A preview artifact for every iteration.** We republished it after each change, so the owner could react within minutes.
 - **Offering options with a recommendation.** Ideas 1–4 for focus and four palettes with a preview let the owner decide quickly.
 - **URL state for everything.** It made Tableau URL actions, the overlay modes and screenshot testing trivial.
-- **A single-hue palette generated in HCL.** Six lightness steps came from one hue and chroma. Accent, highlight band, focus rings and the flower centre all derive from it at runtime, so a whole new palette is one line.
+- **A single-hue palette generated in HCL.** Six lightness steps came from one hue and chroma. Accent, highlight band, focus rings and the flower centre all derive from it at runtime, so changing the hue is one line (`CONFIG.hue` in the template).
 
 ### What did not work, and the fixes
 

@@ -31,6 +31,9 @@ const CONFIG = {
     { key: 'country', label: 'Country', all: 'All countries' }
   ],
   defaultColor: 'role',
+  // ONE hue per week, chosen to fit the dataset's theme (SKILLS.md §3). Every colour is a shade of it.
+  // Pick h (HCL hue 0–360) and c (chroma ~35–65). Examples: coffee h 55 c 35, ocean h 230 c 40, forest h 140 c 40.
+  hue: { name: 'Placeholder: choose per dataset', h: 200, c: 40 },
   minRateBase: 30,                          // hide rates when fewer rows than this
   foot: 'Source: replace with the dataset source. Rates are events per 100 rows in the current filters.',
   // Story scenes: numbers computed from the data. hl(i) picks the marks to highlight.
@@ -47,16 +50,13 @@ const CONFIG = {
   }
 };
 
-// ---------- palette: single hue, six lightness steps (SKILLS.md §3) ----------
-const MONO = {
-  marigold: { h: 72, c: 62 }, rhododendron: { h: 12, c: 58 }, glacier: { h: 245, c: 42 }, dusk: { h: 295, c: 40 }
-};
+// ---------- palette: shades of ONE hue, lightness steps tuned per theme (SKILLS.md §3) ----------
 const MONO_L = { dark: [90, 78, 67, 57, 47, 38], light: [26, 36, 46, 56, 66, 75] };
-let PAL_NAME = 'marigold';
+let HUE = { ...CONFIG.hue };   // ?hue=NNN (and optional ?chroma=NN) overrides it, for previewing candidates
 const hclHex = (h, c, l) => { const k = d3.hcl(h, c, l); return k.displayable() ? k.formatHex() : d3.hcl(h, c * 0.75, l).formatHex(); };
-function pal() { const m = MONO[PAL_NAME]; return MONO_L[S.theme].map((l, i) => hclHex(m.h, m.c * (i === 0 || i === 5 ? 0.8 : 1), l)); }
+function pal() { const m = HUE; return MONO_L[S.theme].map((l, i) => hclHex(m.h, m.c * (i === 0 || i === 5 ? 0.8 : 1), l)); }
 function applyPalette() {
-  const m = MONO[PAL_NAME], st = document.documentElement.style, dark = S.theme === 'dark';
+  const m = HUE, st = document.documentElement.style, dark = S.theme === 'dark';
   const acc = hclHex(m.h, m.c + 6, dark ? 62 : 48), zl = hclHex(m.h, m.c + 10, dark ? 70 : 42);
   st.setProperty('--accent', acc);
   st.setProperty('--on-accent', d3.hcl(acc).l > 58 ? '#0b0f15' : '#ffffff');
@@ -336,7 +336,8 @@ function readUrl() {
   CONFIG.dims.forEach(d => { const v = p.get(d.key); if (v != null) { const k = D.dict[d.key].findIndex(x => x.toLowerCase() === v.toLowerCase()); if (k >= 0) S.f[d.key] = k; } });
   if (CONFIG.dims.some(d => d.key === p.get('color'))) S.colorBy = p.get('color');
   if (['dark', 'light'].includes(p.get('theme'))) S.theme = p.get('theme');
-  if (MONO[p.get('palette')]) PAL_NAME = p.get('palette');
+  if (p.get('hue') && !isNaN(+p.get('hue'))) HUE.h = +p.get('hue');
+  if (p.get('chroma') && !isNaN(+p.get('chroma'))) HUE.c = +p.get('chroma');
   if (p.get('view') === 'hero') document.documentElement.classList.add('hero-only');
   if (p.get('bg') === 'transparent') document.documentElement.classList.add('bg-clear');
 }
@@ -347,7 +348,8 @@ function writeUrl() {
   CONFIG.dims.forEach(d => { if (S.f[d.key] >= 0) p.set(d.key, D.dict[d.key][S.f[d.key]]); });
   if (S.colorBy !== CONFIG.defaultColor) p.set('color', S.colorBy);
   if (S.theme !== 'dark') p.set('theme', S.theme);
-  if (PAL_NAME !== 'marigold') p.set('palette', PAL_NAME);
+  if (HUE.h !== CONFIG.hue.h) p.set('hue', HUE.h);
+  if (HUE.c !== CONFIG.hue.c) p.set('chroma', HUE.c);
   try { history.replaceState(null, '', location.pathname + location.search + (p.toString() ? '#' + p : '')); } catch (e) { /* sandboxed iframe */ }
 }
 })();

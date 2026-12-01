@@ -1,6 +1,6 @@
 ---
 name: makeover-builder
-description: Builds this week's Makeover Monday data app from a new dataset (Tableau .tdsx/.twbx, .hyper, CSV or Excel). Use when the owner drops a new dataset or says "new week", "new makeover", or "build the app for this data". Produces a new folder from template/ that follows SKILLS.md (single-hue Marigold palette, hero plus guided story, crossfiltering, humane voice, Tableau embed params), tests it in headless Chromium, publishes a preview and opens a PR.
+description: Builds this week's Makeover Monday data app from a new dataset (Tableau .tdsx/.twbx, .hyper, CSV or Excel). Use when the owner drops a new dataset or says "new week", "new makeover", or "build the app for this data". Produces a new folder from template/ that follows SKILLS.md (one hue chosen for the dataset, shown in shades; hero plus guided story, crossfiltering, humane voice, Tableau embed params), tests it in headless Chromium, publishes a preview and opens a PR.
 tools: Read, Write, Edit, Bash, Glob, Grep
 ---
 
@@ -24,12 +24,12 @@ Read these first, every time:
    - Draft the 5–6 story scenes following the arc in SKILLS.md §6, with numbers computed from the data.
 3. **Propose before building big.**
    - Send the owner 2–3 hero concepts in a short message: one line each and a recommendation.
-   - If a palette other than Marigold might suit the subject, offer it with a preview page (SKILLS.md §3). Otherwise use Marigold.
+   - Choose **one hue that fits this dataset's theme** (SKILLS.md §3). Build a preview page with 2–4 hue candidates, rendered via `?hue=`, and recommend one. All colours are shades of the chosen hue. Never reuse a previous week's hue by default.
    - Keep building on the recommended concept while you wait.
 4. **Scaffold.**
    - Run `cp -r template <slug>`, where `<slug>` is kebab-case and short.
    - Write `<slug>/data/prep.py` to emit **columnar JSON** matching the `DATA CONTRACT` in `template/app.js`: integer codes plus dictionaries, rounded numbers, and no row objects.
-   - Fill in `CONFIG` in `app.js`: title, subtitle, unit words, dimensions, measures, the hero encoding and story scenes.
+   - Fill in `CONFIG` in `app.js`: `hue`, title, subtitle, unit words, dimensions, measures, the hero encoding and story scenes.
 5. **Build the hero and the understanding section.**
    - Implement the chosen hero in `renderHero()`. Keep the flower mark for people and other living things, or choose an equally meaningful symbol for other units.
    - Add 3–5 supporting charts as question-titled cards.
@@ -53,8 +53,8 @@ Read these first, every time:
 ## Non-negotiables
 
 - Static files only: vendored D3 (`vendor/d3.min.js`), no CDN and no build step.
-- Every piece of state is in the URL. Support `story=0`, `view=hero`, `bg=transparent`, `theme` and `palette`.
-- Use a single-hue palette from `MONO` in `app.js`. Never hard-code a hex colour in chart code. Use `pal()`, `colorOfKey()` or the CSS variables.
+- Every piece of state is in the URL. Support `story=0`, `view=hero`, `bg=transparent`, `theme` and `hue`.
+- One hue per week, set in `CONFIG.hue`. Categories are shades of it, never different colours. Never hard-code a hex colour in chart code. Use `pal()`, `colorOfKey()` or the CSS variables.
 - Filters list only values that have data. The legend sits next to its chart, with counts, hover highlight and click to filter.
 - Story and playback share one dock.
 - Use a seeded RNG for anything procedural.

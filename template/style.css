@@ -1,11 +1,12 @@
-/* Neutral surfaces only. Data and accent colours come from the single-hue palette in app.js (applyPalette). */
+/* Neutral surfaces only. Data and accent colours are shades of the week's one hue (CONFIG.hue in app.js, applyPalette). */
 :root, :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0b0f15; --card: #121821; --card-2: #18202b; --line: #243041; --grid: #222c39;
   --text: #eef2f7; --text-2: #9aa6b6; --text-3: #6b7788;
   --chip: #1c2633; --chip-on: #e9eef5; --chip-on-text: #0b0f15;
   --stage-top: #0b0f15; --stage-bot: #142033;
-  --accent: #d69532; --on-accent: #0b0f15; --zone-line: #e0a040; --zone: rgba(224,160,64,.08); --glow: rgba(214,149,50,.16); --flower-core: #fff6e8;
+  /* overwritten at runtime from CONFIG.hue */
+  --accent: #7a8aa0; --on-accent: #0b0f15; --zone-line: #8a9ab0; --zone: rgba(138,154,176,.08); --glow: rgba(122,138,160,.14); --flower-core: #f4f6f8;
 }
 :root[data-theme="light"] {
   color-scheme: light;

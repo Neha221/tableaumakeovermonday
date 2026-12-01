@@ -27,36 +27,45 @@ These are the house rules for every Makeover Monday app in this repo. They come 
 - **Legend position:** it lives next to the chart it explains, never in a far corner. It shows counts and supports hover-to-highlight and click-to-filter.
 - **Responsive:** test at 1400×860, 1000×620 (Tableau panel) and 800×600. Filters may wrap to two rows below about 1,000 px.
 
-## 3. Colour system (single hue)
+## 3. Colour system: one hue per week, in shades
 
-Default: **Marigold**, one hue with six lightness steps generated in HCL. Every colour in the app derives from it.
+Every app uses **one hue, chosen to fit that week's dataset**. All colours are shades of that hue. Categories are never shown as different colours; they are different **lightness steps of the same hue**, tuned to the theme (dark or light).
 
-| Palette | HCL hue | Chroma | Mood |
-|---|---|---|---|
-| **Marigold** (default) | 72 | 62 | Warm, candlelight, remembrance |
-| Rhododendron | 12 | 58 | Rose to crimson, strongest on light |
-| Glacier | 245 | 42 | Calm ice blue, quiet |
-| Dusk | 295 | 40 | Soft violet, gentle, lowest contrast |
+**Choosing the hue.** Take it from the subject, so the colour itself says something:
 
-Rules:
+| Dataset theme | Hue idea | HCL h / c |
+|---|---|---|
+| Remembrance, loss, mountains (Himalaya, week 1) | Marigold amber | 72 / 62 |
+| Oceans, water, climate | Deep sea blue | 230 / 40 |
+| Forests, farming, nature | Moss green | 140 / 40 |
+| Coffee, food, earth | Roast brown | 55 / 35 |
+| Health, care, blood | Rose crimson | 12 / 55 |
+| Night, space, sleep | Dusk violet | 295 / 40 |
 
-- **Ramp lightness:**
+These are starting points. Pick what suits the story, avoid a hue with a strong conflicting meaning (for example cheerful green for a tragedy), and show the owner 2–4 candidates in a preview before committing (see below).
+
+**Building the shades:**
+
+- Lightness steps, generated in HCL from the one hue:
   - Dark theme: L = 90, 78, 67, 57, 47, 38.
   - Light theme: L = 26, 36, 46, 56, 66, 75.
-  - Reduce chroma about 20% on the end steps. If a colour is out of gamut, lower chroma rather than clipping hue.
+  - Reduce chroma about 20% on the end steps. If a colour is out of gamut, lower chroma rather than shifting hue.
 - **Category order means emphasis:**
-  - The most important or largest category gets the step with the most contrast: the lightest on dark, the darkest on light.
+  - The most important or largest category gets the shade with the most contrast: the lightest on dark, the darkest on light.
   - Order categories by meaning or size, never alphabetically.
   - Binary splits use steps 0 and 2.
+  - Keep a colourable dimension to six categories or fewer. Group the rest into "Other".
 - **Derive everything at runtime** from the hue as CSS variables:
   - `--accent`: L62 on dark, L48 on light.
   - `--zone-line` for the highlight band and trend line.
-  - `--zone` (8% alpha), `--sky-glow`, and `--flower-core` (near-white tint).
+  - `--zone` (8% alpha), `--glow`, and `--flower-core` (near-white tint).
   - `--on-accent`: dark text when the accent's L is above 58.
-- **Keep neutrals neutral:** backgrounds, cards, grid lines, mountains and stages stay grey-blue. The hue is reserved for data and interaction.
+- **Keep neutrals neutral:** backgrounds, cards, grid lines and stage art stay grey-blue. The hue is reserved for data and interaction.
 - **Sequential measures** (decades, intensity) use the same hue from dim to bright.
-- **Never rely on colour alone:** pair it with position, labels, legend counts and hover highlight. Single hue makes this mandatory, because categories differ only by lightness.
-- **Preview before committing:** when changing palettes, publish a comparison page (dark and light hero screenshots plus a charts crop for each option) and let the owner choose. Keep the alternatives behind `?palette=`.
+- **Never rely on colour alone:** pair it with position, labels, legend counts and hover highlight. Shades of one hue make this mandatory.
+- **Never hard-code hex colours in chart code.** Use `pal()`, `colorOfKey()` or the CSS variables, so one change to `CONFIG.hue` recolours the whole app.
+
+**Preview before deciding.** Publish a comparison page with 2–4 hue candidates. For each, include dark and light hero screenshots, a crop of the supporting charts, and the six swatches. Recommend one, with the reason tied to the subject. The template accepts `?hue=NNN&chroma=NN` so candidates can be screenshotted without code changes.
 
 ## 4. Marks
 
@@ -114,7 +123,7 @@ Performance: keep the data columnar, do one pass per chart, and render marks wit
   - `view=hero` shows only the hero (masthead KPIs, filters, stage, dock).
   - `story=0` skips the story.
   - `bg=transparent` clears the page background.
-  - Also `theme`, `palette`, and every filter.
+  - Also `theme`, `hue`, and every filter.
 - **Overlay recipe:**
   - Use a floating Web Page object inside a floating container with **Add Show/Hide Button**.
   - Recommended panel size is 900×560 or larger.
