@@ -1,4 +1,4 @@
-/* Deaths in the Himalaya — static D3 data app.
+/* The Ones Who Stayed (lives lost in the Himalaya) — static D3 data app.
    Data: data/members.json (columnar, built by data/prep.py from the Tableau .tdsx). */
 (() => {
 'use strict';
@@ -171,7 +171,7 @@ function buildControls() {
   opt($('causeSel'), null, v => S.cause = +v);
   opt($('colorSel'), Object.entries(COLOR_MODES).map(([k, m]) => [k, m.label]), v => S.colorBy = v);
   segs.push(segment($('xSeg'), [['peak', 'Mountains'], ['year', 'Timeline']], () => S.xMode, v => S.xMode = v));
-  segs.push(segment($('metricSeg'), [['deaths', 'Deaths'], ['members', 'Members'], ['rate', 'Death rate']], () => S.metric, v => S.metric = v));
+  segs.push(segment($('metricSeg'), [['deaths', 'Lives lost'], ['members', 'People'], ['rate', 'Rate of loss']], () => S.metric, v => S.metric = v));
 
   const cs = $('countrySel');
   cs.addEventListener('change', () => { S.country = +cs.value; update(); });
@@ -264,20 +264,20 @@ function renderKpis() {
   const med = d3.quantileSorted(heights, 0.5), q1 = d3.quantileSorted(heights, 0.25), q3 = d3.quantileSorted(heights, 0.75);
   const above = heights.filter(h => h > DEATH_ZONE).length;
   const kp = [
-    [fmt(members), 'Expedition members'],
-    [fmt(deaths), 'Deaths'],
-    [members ? fmt2(deaths / members * 100) : '–', 'Deaths per 100'],
-    [med ? fmtM(med) : '–', 'Median death altitude'],
-    [heights.length ? Math.round(above / heights.length * 100) + '%' : '–', 'Died above 8,000 m']
+    [fmt(members), 'People on expeditions'],
+    [fmt(deaths), 'Lives lost'],
+    [members ? fmt2(deaths / members * 100) : '–', 'Lost per 100 people'],
+    [med ? fmtM(med) : '–', 'Typical altitude'],
+    [heights.length ? Math.round(above / heights.length * 100) + '%' : '–', 'Lost above 8,000 m']
   ];
   $('kpis').innerHTML = kp.map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
-  if (!deaths) { $('insight').innerHTML = 'No deaths match these filters. Try widening the years or clearing a filter.'; return; }
+  if (!deaths) { $('insight').innerHTML = 'No one in the records matches these filters. Try widening the years or clearing a filter.'; return; }
   const top = d3.maxIndex(gd);
   const hr = hiredM && othM && othD ? (hiredD / hiredM) / (othD / othM) : null;
-  let s = `<b>${fmt(deaths)}</b> people died among ${fmt(members)} expedition members (${fmt2(deaths / members * 100)} per 100). `;
-  if (med) s += `Half of the deaths with a recorded altitude happened between <b>${fmtM(q1)}</b> and <b>${fmtM(q3)}</b>. `;
-  s += `<b>${GROUPS[top]}</b> account for ${Math.round(gd[top] / deaths * 100)}% of deaths`;
-  if (hr && S.hired < 0) s += `, and hired staff die at <b>${fmt1(hr)}×</b> the rate of everyone else.`; else s += '.';
+  let s = `<b>${fmt(deaths)}</b> ${deaths === 1 ? 'person' : 'people'} did not come home, out of ${fmt(members)} who set out (${fmt2(deaths / members * 100)} in every 100). `;
+  if (med) s += `Half of them were lost between <b>${fmtM(q1)}</b> and <b>${fmtM(q3)}</b>. `;
+  s += `<b>${GROUPS[top]}s</b>`.replace('staffs', 'staff').replace('Leaderships', 'Members of the leadership').replace('porterss', 'porters').replace('sciences', 'science').replace('supports', 'support') + ` make up ${Math.round(gd[top] / deaths * 100)}% of those lost`;
+  if (hr && S.hired < 0) s += `, and the hired staff who carry, cook and fix the ropes are lost at <b>${fmt1(hr)}×</b> the rate of everyone else.`; else s += '.';
   $('insight').innerHTML = s;
 }
 
@@ -400,7 +400,7 @@ function renderMountain() {
     fl.append('circle').attr('r', 1.35).attr('fill', '#ffe08a').attr('stroke', 'rgba(0,0,0,.25)').attr('stroke-width', 0.3);
   }
   svg.attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
-    .attr('role', 'img').attr('aria-label', `Deaths plotted by altitude: ${deaths.length} deaths with recorded altitude.`);
+    .attr('role', 'img').attr('aria-label', `${deaths.length} lives lost, each placed at the altitude where it happened.`);
   d3.select(el).select('.backbtn').classed('on', zoom >= 0);
   const MT = MTN[S.theme];
   ['lit', 'shade', 'far1', 'far2'].forEach(id => { svg.select(`#g-${id} .s0`).attr('stop-color', MT[id][0]); svg.select(`#g-${id} .s1`).attr('stop-color', MT[id][1]); });
@@ -467,7 +467,7 @@ function renderMountain() {
       g.append('rect').attr('x', f.cx - bw / 2).attr('y', ty - 12).attr('width', bw).attr('height', y(f.summit) - ty + 14).attr('fill', 'transparent');
       g.append('line').attr('x1', f.cx).attr('x2', f.cx).attr('y1', ty + 16).attr('y2', y(f.summit) - 3).attr('stroke', 'var(--text-3)').attr('stroke-width', 0.8);
       g.append('text').attr('class', 'name t1 bold').attr('x', f.cx).attr('y', ty).attr('text-anchor', 'middle').text(truncate(D.dict.peak_name[p], Math.max(6, Math.floor(bw * (fits ? 1 : 2) / 7))));
-      g.append('text').attr('class', 'meta num').attr('x', f.cx).attr('y', ty + 12).attr('text-anchor', 'middle').text(`${fmt(D.dict.peak_height[p])} m · ${f.n}†`);
+      g.append('text').attr('class', 'meta num').attr('x', f.cx).attr('y', ty + 12).attr('text-anchor', 'middle').text(`${fmt(D.dict.peak_height[p])} m · ${f.n} lost`);
     });
     posX = i => {
       const f = info.get(D.peak[i]);
@@ -478,8 +478,8 @@ function renderMountain() {
     const shown = new Set(info.keys());
     deaths.splice(0, deaths.length, ...deaths.filter(i => shown.has(D.peak[i])));
     const hiddenN = d3.sum(hidden, p => p[1]);
-    $('mtnNote').textContent = (hiddenN ? `${fmt(hiddenN)} more deaths on ${hidden.length} other peaks are not drawn (choose one in the Peak filter, or switch to Timeline). ` : '')
-      + (noHeight ? `${noHeight} deaths have no recorded altitude. ` : '') + 'Click a summit to zoom in. Outlines are stylised; summits sit at true heights.';
+    $('mtnNote').textContent = (hiddenN ? `${fmt(hiddenN)} more lives were lost on ${hidden.length} other peaks not drawn here (choose one in the Peak filter, or switch to Timeline). ` : '')
+      + (noHeight ? `For ${noHeight} people, the altitude was never recorded. ` : '') + 'Click a summit to zoom in. Outlines are stylised; summits sit at true heights.';
   } else if (S.xMode === 'peak') {
     // zoomed into one peak
     const p = zoom, cx = iw / 2;
@@ -504,7 +504,7 @@ function renderMountain() {
     if (!marks.length && deaths.length) {
       const bins = d3.rollup(deaths, v => v.length, i => Math.floor(D.dh[i] / 250) * 250);
       const [b0, n] = [...bins.entries()].sort((a, b) => b[1] - a[1])[0];
-      marks = [[`Deadliest band · ${n} deaths`, b0 + 125]];
+      marks = [[`Most lives lost here · ${n}`, b0 + 125]];
     }
     marks.forEach(([label, h]) => {
       const w = Math.max(12, hwAt(h)) + 8, yy = y(h);
@@ -513,15 +513,15 @@ function renderMountain() {
       g.append('circle').attr('cx', cx + w).attr('cy', yy).attr('r', 2.5).attr('fill', 'var(--text)');
       const near = deaths.filter(i => Math.abs(D.dh[i] - h) <= 150).length;
       g.append('text').attr('x', cx + w + 8).attr('y', yy + 4).attr('class', 't1 bold halo').text(label);
-      g.append('text').attr('x', cx + w + 8).attr('y', yy + 16).attr('class', 'num halo').style('font-size', '10px').text(`${fmt(h)} m${CAMPS[name] ? ` · ${near} deaths within 150 m` : ''}`);
+      g.append('text').attr('x', cx + w + 8).attr('y', yy + 16).attr('class', 'num halo').style('font-size', '10px').text(`${fmt(h)} m${CAMPS[name] ? ` · ${near} lost within 150 m` : ''}`);
       g.transition().delay(zoomChanged ? T : 0).duration(400).attr('opacity', 1);
     });
     const g = lab.append('g').attr('class', 'summit').attr('role', 'button').attr('tabindex', 0).attr('aria-label', 'Back to all peaks')
       .on('click', () => { S.peak = -1; update(); });
     const ty = Math.max(-m.t + 18, y(summitZ) - 34);
     g.append('text').attr('x', cx).attr('y', ty).attr('text-anchor', 'middle').attr('class', 't1 bold').style('font-size', '17px').text(name);
-    g.append('text').attr('x', cx).attr('y', ty + 15).attr('text-anchor', 'middle').attr('class', 'num').text(`${fmt(D.dict.peak_height[p])} m · ${fmt(deaths.length + noHeight)} deaths`);
-    $('mtnNote').textContent = (noHeight ? `${noHeight} deaths here have no recorded altitude. ` : '') + (CAMPS[name] ? 'Camp heights are approximate (South Col route). ' : '') + 'Press Esc or “All peaks” to zoom out.';
+    g.append('text').attr('x', cx).attr('y', ty + 15).attr('text-anchor', 'middle').attr('class', 'num').text(`${fmt(D.dict.peak_height[p])} m · ${fmt(deaths.length + noHeight)} lives lost`);
+    $('mtnNote').textContent = (noHeight ? `For ${noHeight} people here, the altitude was never recorded. ` : '') + (CAMPS[name] ? 'Camp heights are approximate (South Col route). ' : '') + 'Press Esc or “All peaks” to zoom out.';
   } else {
     const x = d3.scaleLinear([S.y0 - 0.5, S.y1 + 0.5], [0, iw]);
     // altitude zones instead of mountains: what each height band means on a climb
@@ -545,8 +545,8 @@ function renderMountain() {
     ledges.append('path').datum(med).attr('d', line).attr('fill', 'none').attr('stroke', 'var(--card)').attr('stroke-width', 5).attr('opacity', 0.7);
     ledges.append('path').datum(med).attr('d', line).attr('fill', 'none').attr('stroke', 'var(--text)').attr('stroke-width', 2).attr('stroke-linecap', 'round');
     const mids = med.filter(d => d.v != null), last = mids.length ? mids.reduce((b, d) => Math.abs(d.yr - (S.y0 + S.y1) * 0.5) < Math.abs(b.yr - (S.y0 + S.y1) * 0.5) ? d : b) : null;
-    if (last) lab.append('text').attr('x', x(last.yr)).attr('y', y(last.v) - 10).attr('text-anchor', 'middle').attr('class', 't1 bold halo').style('font-size', '11px').text(`5-yr median: ${fmt(Math.round(last.v / 10) * 10)} m`);
-    $('mtnNote').textContent = (noHeight ? `${noHeight} deaths have no recorded altitude. ` : '') + 'Each flower is one death, placed by year and altitude. The line is the 5-year rolling median altitude of death.';
+    if (last) lab.append('text').attr('x', x(last.yr)).attr('y', y(last.v) - 10).attr('text-anchor', 'middle').attr('class', 't1 bold halo').style('font-size', '11px').text(`typical altitude: ${fmt(Math.round(last.v / 10) * 10)} m`);
+    $('mtnNote').textContent = (noHeight ? `For ${noHeight} people, the altitude was never recorded. ` : '') + 'Each flower is one life, placed by year and the altitude where it was lost. The line is the typical (median) altitude over five-year windows.';
   }
 
   // camera move between overview and zoom
@@ -602,7 +602,7 @@ function renderMountain() {
     ent.transition().duration(500).delay(i => D.rand[i] * 250).attr('transform', i => tf(i, yc(D.dh[i])));
   }
   dots.interrupt().transition().duration(T).ease(d3.easeCubicInOut).attr('transform', i => tf(i, yc(D.dh[i]), sz(i)));
-  if (!deaths.length) lab.append('text').attr('class', 't1').attr('x', iw / 2).attr('y', ih / 2).attr('text-anchor', 'middle').text('No deaths match these filters');
+  if (!deaths.length) lab.append('text').attr('class', 't1').attr('x', iw / 2).attr('y', ih / 2).attr('text-anchor', 'middle').text('No one in the records matches these filters');
 
   // marginal histogram
   const hist = root.select('.hist').attr('transform', `translate(${iw + 14},0)`);
@@ -615,7 +615,7 @@ function renderMountain() {
     allD.forEach(i => { const h = Math.max(lo, Math.min(hi - 1, D.dh[i])); const b = bins[Math.floor((h - lo) / hstep)]; b.n++; b.by[COLOR_MODES[S.colorBy].of(i)]++; });
     const hx = d3.scaleLinear([0, d3.max(bins, b => b.n) || 1], [0, histW - 34]);
     const bh = Math.abs(y(lo) - y(lo + hstep));
-    hist.append('text').attr('x', 0).attr('y', -10).attr('class', 'bold').text('Deaths by altitude');
+    hist.append('text').attr('x', 0).attr('y', -10).attr('class', 'bold').text('Lives lost by altitude');
     const bg = hist.selectAll('g.bin').data(bins).join('g').attr('class', 'bin').attr('transform', b => `translate(0,${y(b.b1)})`);
     bg.append('rect').attr('width', histW).attr('height', bh).attr('fill', 'transparent');
     bg.each(function (b) {
@@ -625,7 +625,7 @@ function renderMountain() {
     });
     bg.style('cursor', 'crosshair')
       .on('pointerenter', (e, b) => { hoverBand = [b.b0, b.b1]; root.selectAll('.dot').attr('opacity', i => D.dh[i] >= b.b0 && D.dh[i] < b.b1 ? 0.95 : 0.1);
-        showTip(e, `<div class="tt">${fmt(b.b0)}–${fmt(b.b1)} m</div><table><tr><td>Deaths</td><td class="n">${fmt(b.n)}</td></tr><tr><td>Share</td><td class="n">${allD.length ? Math.round(b.n / allD.length * 100) : 0}%</td></tr></table>`); })
+        showTip(e, `<div class="tt">${fmt(b.b0)}–${fmt(b.b1)} m</div><table><tr><td>Lives lost</td><td class="n">${fmt(b.n)}</td></tr><tr><td>Share</td><td class="n">${allD.length ? Math.round(b.n / allD.length * 100) : 0}%</td></tr></table>`); })
       .on('pointermove', moveTip)
       .on('pointerleave', () => { hoverBand = null; root.selectAll('.dot').attr('opacity', baseOp); hideTip(); });
     const hs = allD.map(i => D.dh[i]).sort(d3.ascending);
@@ -691,7 +691,7 @@ function memoHtml(i) {
     <dt>Who</dt><dd>${age}</dd>
   </dl>
   <div class="gauge"><div class="bar"><i style="bottom:calc(${(frac * 100).toFixed(0)}% - 6px);background:${colorOf(i)}"></i></div>
-    <div>One of <b>${sameYear}</b> ${sameYear === 1 ? 'death' : 'deaths'} on ${esc(D.dict.peak_name[p])} in ${D.year[i]}.<br>Higher than <b>${higherThan}%</b> of all recorded deaths.</div></div>`;
+    <div>${sameYear === 1 ? `The only life lost on ${esc(D.dict.peak_name[p])} in ${D.year[i]}.` : `One of <b>${sameYear}</b> lives lost on ${esc(D.dict.peak_name[p])} in ${D.year[i]}.`}<br>Higher than <b>${higherThan}%</b> of the places where others fell.</div></div>`;
 }
 function showMemo(i, x, W) {
   const el = $('memo');
@@ -731,12 +731,12 @@ function buildScenes() {
   const ratio = (hd[1] / hm[1]) / (hd[0] / hm[0]);
   const ss = D.dict.peak_name.map((n, k) => [k, all.filter(i => D.peak[i] === k).length]).sort((a, b) => b[1] - a[1]);
   SCENES = [
-    { title: `${fmt(all.length)} lives`, body: `Since ${YEAR_MIN}, <b>${fmt(all.length)} people</b> have died on expeditions to Nepal’s peaks. Each flower is one of them, falling in the order they died and landing at the altitude where it happened.`, set: s => {}, drop: true },
-    { title: 'Everest takes the most', body: `Everest alone accounts for <b>${nEv} deaths</b>, more than ${D.dict.peak_name[ss[1][0]]} and ${D.dict.peak_name[ss[2][0]]} combined. The dotted ledges mark its camps on the South Col route.`, set: s => { s.peak = ev; } },
-    { title: 'The death zone', body: `<b>${fmt(n8)} deaths</b> (${Math.round(n8 / withH.length * 100)}% of those with a recorded altitude) happened above 8,000 m, where each breath holds roughly a third of the oxygen at sea level.`, set: s => {}, hl: i => D.dh[i] > DEATH_ZONE },
-    { title: 'Avalanches strike lower', body: `Avalanches are the single biggest killer: <b>${av.length} deaths</b>, and <b>${Math.round(avH / av.length * 100)}%</b> of them were hired staff. They hit at a median of ${fmt(avMed)} m, on the approach slopes and icefalls that porters and Sherpas cross again and again.`, set: s => { s.colorBy = 'cause'; }, hl: i => D.cg[i] === 0 },
-    { title: 'Hired vs the clients', body: `Hired staff die at <b>${fmt1(ratio)}×</b> the rate of the expedition members they work for: ${fmt2(hd[1] / hm[1] * 100)} vs ${fmt2(hd[0] / hm[0] * 100)} deaths per 100.`, set: s => { s.colorBy = 'hired'; } },
-    { title: 'Now it’s yours', body: 'Filter by role, country, season or years. Click a summit to zoom in, click a flower to read its record, or press play to watch the decades unfold.', set: s => {}, end: true }
+    { title: `${fmt(all.length)} lives`, body: `Since ${YEAR_MIN}, <b>${fmt(all.length)} people</b> set out for Nepal’s peaks and never came home. Each flower is one of them, laid down in the order they were lost, at the altitude where they fell.`, set: s => {}, drop: true },
+    { title: 'Everest’s long shadow', body: `On Everest alone, <b>${nEv} people</b> lost their lives, more than on ${D.dict.peak_name[ss[1][0]]} and ${D.dict.peak_name[ss[2][0]]} together. The dotted ledges mark the camps of the South Col route, where many rested for the last time.`, set: s => { s.peak = ev; } },
+    { title: 'Above 8,000 metres', body: `<b>${fmt(n8)} people</b> (${Math.round(n8 / withH.length * 100)}% of those whose altitude is known) were lost above 8,000 m, in the “death zone”, where each breath holds roughly a third of the oxygen at sea level.`, set: s => {}, hl: i => D.dh[i] > DEATH_ZONE },
+    { title: 'When the snow gives way', body: `Avalanches took more lives than anything else: <b>${av.length} people</b>, and <b>${Math.round(avH / av.length * 100)}%</b> of them were hired staff. Most were lost around ${fmt(avMed)} m, on the approach slopes and icefalls that Sherpas and porters cross again and again, carrying loads for others.`, set: s => { s.colorBy = 'cause'; }, hl: i => D.cg[i] === 0 },
+    { title: 'Those who make the climbs possible', body: `The Sherpas, guides, cooks and porters hired to support expeditions are lost at <b>${fmt1(ratio)}×</b> the rate of the people they work for: ${fmt2(hd[1] / hm[1] * 100)} vs ${fmt2(hd[0] / hm[0] * 100)} in every 100.`, set: s => { s.colorBy = 'hired'; } },
+    { title: 'Remember them', body: 'Explore by role, country, season or years. Click a summit to come closer, click a flower to read what is known of that person, or press play to watch the decades unfold.', set: s => {}, end: true }
   ];
 }
 function startStory() {
@@ -948,12 +948,12 @@ function renderRoles() {
     sel: S.groups.has(k), dim: S.groups.size > 0 && !S.groups.has(k),
     onClick: () => { toggleGroup(k); update(); },
     tipHtml: `<div class="tt"><span class="sw" style="background:${pal()[k]}"></span>${g}</div><table>
-      <tr><td>Deaths</td><td class="n">${fmt(Dd[k])}</td></tr><tr><td>Members</td><td class="n">${fmt(M[k])}</td></tr>
-      <tr><td>Deaths per 100</td><td class="n">${rates[k] != null ? fmt2(rates[k]) : '–'}</td></tr>
-      <tr><td>Share of deaths</td><td class="n">${td ? Math.round(Dd[k] / td * 100) : 0}%</td></tr></table>
+      <tr><td>Lives lost</td><td class="n">${fmt(Dd[k])}</td></tr><tr><td>People</td><td class="n">${fmt(M[k])}</td></tr>
+      <tr><td>Lost per 100</td><td class="n">${rates[k] != null ? fmt2(rates[k]) : '–'}</td></tr>
+      <tr><td>Share of all lost</td><td class="n">${td ? Math.round(Dd[k] / td * 100) : 0}%</td></tr></table>
       ${k === 3 ? '<div style="margin-top:4px;color:var(--text-2)">Porters and base-camp staff are mostly recorded only when an incident happens, so this rate is inflated.</div>' : ''}`
   })).filter(r => r.a > 0 || M[r.key] > 0);
-  hbarRows($('roles'), rows, { aLabel: 'Deaths', bLabel: 'Deaths per 100 members', aFmt: fmt, bFmt: fmt2, bRef: tm ? td / tm * 100 : null, bDomain: cap });
+  hbarRows($('roles'), rows, { aLabel: 'Lives lost', bLabel: 'Lost per 100 people', aFmt: fmt, bFmt: fmt2, bRef: tm ? td / tm * 100 : null, bDomain: cap });
 
   // hired vs not
   const hm = [0, 0], hd = [0, 0];
@@ -961,14 +961,14 @@ function renderRoles() {
   const hr = hm.map((m, k) => m ? hd[k] / m * 100 : null);
   const el = $('hiredCmp');
   const ratio = hr[0] && hr[1] ? hr[1] / hr[0] : null;
-  el.innerHTML = `<p class="headline">${ratio ? `Hired staff died at <b>${fmt1(ratio)}×</b> the rate of non-hired members` : 'Hired vs not hired'}
+  el.innerHTML = `<p class="headline">${ratio ? `Hired staff were lost at <b>${fmt1(ratio)}×</b> the rate of the people they supported` : 'Hired vs not hired'}
     <span style="color:var(--text-2)">(${hr[1] != null ? fmt2(hr[1]) : '–'} vs ${hr[0] != null ? fmt2(hr[0]) : '–'} per 100)</span></p><div id="hiredBars"></div>`;
   hbarRows($('hiredBars'), [1, 0].map(k => ({
     key: k, label: k ? 'Hired (Sherpas, porters, cooks…)' : 'Not hired (clients, leaders…)', a: hd[k], b: hr[k], color: pal()[k ? 2 : 0],
     sel: S.hired === k, dim: S.hired >= 0 && S.hired !== k,
     onClick: () => { S.hired = S.hired === k ? -1 : k; update(); },
-    tipHtml: `<div class="tt">${k ? 'Hired' : 'Not hired'}</div><table><tr><td>Deaths</td><td class="n">${fmt(hd[k])}</td></tr><tr><td>Members</td><td class="n">${fmt(hm[k])}</td></tr><tr><td>Deaths per 100</td><td class="n">${hr[k] != null ? fmt2(hr[k]) : '–'}</td></tr></table>`
-  })), { aLabel: 'Deaths', bLabel: 'Deaths per 100 members', aFmt: fmt, bFmt: fmt2 });
+    tipHtml: `<div class="tt">${k ? 'Hired' : 'Not hired'}</div><table><tr><td>Lives lost</td><td class="n">${fmt(hd[k])}</td></tr><tr><td>People</td><td class="n">${fmt(hm[k])}</td></tr><tr><td>Lost per 100</td><td class="n">${hr[k] != null ? fmt2(hr[k]) : '–'}</td></tr></table>`
+  })), { aLabel: 'Lives lost', bLabel: 'Lost per 100 people', aFmt: fmt, bFmt: fmt2 });
 
   // drill into raw titles when one group is selected
   const dr = $('drill');
@@ -982,8 +982,8 @@ function renderRoles() {
       key: r, label: D.dict.rrole[r], a: rd.get(r), b: rm.get(r) >= 30 ? rd.get(r) / rm.get(r) * 100 : null, color: pal()[g],
       sel: S.rrole === r, dim: S.rrole >= 0 && S.rrole !== r,
       onClick: () => { S.rrole = S.rrole === r ? -1 : r; update(); },
-      tipHtml: `<div class="tt">${esc(D.dict.rrole[r])}</div><table><tr><td>Deaths</td><td class="n">${fmt(rd.get(r))}</td></tr><tr><td>Members</td><td class="n">${fmt(rm.get(r))}</td></tr></table>`
-    })), { aLabel: 'Deaths', bLabel: 'Deaths per 100', aFmt: fmt, bFmt: fmt2 });
+      tipHtml: `<div class="tt">${esc(D.dict.rrole[r])}</div><table><tr><td>Lives lost</td><td class="n">${fmt(rd.get(r))}</td></tr><tr><td>People</td><td class="n">${fmt(rm.get(r))}</td></tr></table>`
+    })), { aLabel: 'Lives lost', bLabel: 'Lost per 100', aFmt: fmt, bFmt: fmt2 });
   } else {
     dr.innerHTML = `<p class="note">Tip: select a single role to see the job titles inside it (e.g. Sirdar, Cook, Porter).</p>`;
   }
@@ -1006,7 +1006,7 @@ function renderTrend() {
   const g = svg.append('g').attr('transform', `translate(${m.l},${m.t})`);
   g.append('g').attr('class', 'axis').call(d3.axisLeft(yS).ticks(4).tickSize(-iw).tickPadding(6)).call(a => a.selectAll('.tick line').attr('stroke', 'var(--grid)'));
   g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x).tickValues(years.filter(y => y % (iw < 400 ? 20 : 10) === 0)).tickSizeOuter(0));
-  g.append('text').attr('x', 4).attr('y', 2).attr('dy', '0.7em').attr('class', 'bold').text('Deaths per year');
+  g.append('text').attr('x', 4).attr('y', 2).attr('dy', '0.7em').attr('class', 'bold').text('Lives lost each year');
   const inRange = y => y >= S.y0 && y <= S.y1;
   years.forEach(yr => {
     let acc = 0; const arr = deaths.get(yr);
@@ -1042,7 +1042,7 @@ function renderTrend() {
     const arr = deaths.get(yr), t = d3.sum(arr), mm = members.get(yr);
     const parts = arr.map((v, k) => [v, k]).filter(d => d[0]).sort((a, b) => b[0] - a[0]).slice(0, 5)
       .map(([v, k]) => `<tr><td><span class="sw" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${colorOfKey(k)};margin-right:5px"></span>${esc(mode.keys()[k])}</td><td class="n">${v}</td></tr>`).join('');
-    showTip(e, `<div class="tt">${yr}</div><table><tr><td>Deaths</td><td class="n"><b>${t}</b></td></tr><tr><td>Members</td><td class="n">${fmt(mm)}</td></tr><tr><td>Deaths per 100</td><td class="n">${mm ? fmt2(t / mm * 100) : '–'}</td></tr>${parts}</table>`);
+    showTip(e, `<div class="tt">${yr}</div><table><tr><td>Lives lost</td><td class="n"><b>${t}</b></td></tr><tr><td>People</td><td class="n">${fmt(mm)}</td></tr><tr><td>Lost per 100</td><td class="n">${mm ? fmt2(t / mm * 100) : '–'}</td></tr>${parts}</table>`);
   }).on('pointerleave.tip', () => { cross.attr('opacity', 0); hideTip(); });
 
   // rate line: 5-yr rolling deaths per 100 members (separate chart, same x)
@@ -1059,7 +1059,7 @@ function renderTrend() {
   const rg = rs.append('g').attr('transform', `translate(${rm.l},${rm.t})`);
   rg.append('g').attr('class', 'axis').call(d3.axisLeft(ry).ticks(3).tickSize(-iw).tickPadding(6)).call(a => a.selectAll('.tick line').attr('stroke', 'var(--grid)'));
   rg.append('g').attr('class', 'axis').attr('transform', `translate(0,${rih})`).call(d3.axisBottom(x).tickValues(years.filter(y => y % (iw < 400 ? 20 : 10) === 0)).tickSizeOuter(0));
-  rs.append('text').attr('x', rm.l + 4).attr('y', 20).attr('class', 'bold').text('Deaths per 100 members (5-year rolling)');
+  rs.append('text').attr('x', rm.l + 4).attr('y', 20).attr('class', 'bold').text('Lost per 100 people (5-year rolling)');
   const line = d3.line().defined(d => d.v != null).x(d => x(d.yr) + x.bandwidth() / 2).y(d => ry(d.v)).curve(d3.curveMonotoneX);
   rg.append('path').datum(roll).attr('d', line).attr('fill', 'none').attr('stroke', 'var(--text-3)').attr('stroke-width', 2);
   rg.append('path').datum(roll.filter(d => inRange(d.yr))).attr('d', line).attr('fill', 'none').attr('stroke', 'var(--zone-line)').attr('stroke-width', 2);
@@ -1069,7 +1069,7 @@ function renderTrend() {
   rg.append('rect').attr('width', iw).attr('height', rih).attr('fill', 'transparent')
     .on('pointermove', e => { const [px] = d3.pointer(e); const yr = yearAt(px); const d = roll[yr - YEAR_MIN];
       rc.attr('x1', x(yr) + x.bandwidth() / 2).attr('x2', x(yr) + x.bandwidth() / 2).attr('opacity', 0.6);
-      showTip(e, `<div class="tt">${yr - 4}–${yr}</div><table><tr><td>Deaths per 100</td><td class="n">${d.v != null ? fmt2(d.v) : 'too few members'}</td></tr></table>`); })
+      showTip(e, `<div class="tt">${yr - 4}–${yr}</div><table><tr><td>Lost per 100</td><td class="n">${d.v != null ? fmt2(d.v) : 'too few people'}</td></tr></table>`); })
     .on('pointerleave', () => { rc.attr('opacity', 0); hideTip(); });
 }
 
@@ -1098,7 +1098,7 @@ function renderGrid() {
   const H = headH + countries.length * rh + 4;
   const svg = d3.select(el).selectAll('svg').data([0]).join('svg').attr('width', W).attr('height', H);
   svg.selectAll('*').remove();
-  if (!countries.length) { svg.attr('height', 40).append('text').attr('x', 0).attr('y', 20).text('No deaths match these filters.'); $('leaders').textContent = ''; return; }
+  if (!countries.length) { svg.attr('height', 40).append('text').attr('x', 0).attr('y', 20).text('No one in the records matches these filters.'); $('leaders').textContent = ''; return; }
   const leaders = [];
   cols.forEach((k, ci) => {
     const x0 = labelW + ci * cw;
@@ -1127,8 +1127,8 @@ function renderGrid() {
       const act = () => { const same = S.country === c && S.groups.size === 1 && S.groups.has(k); S.country = same ? -1 : c; S.groups = same ? new Set() : new Set([k]); S.rrole = -1; update(); };
       cell.on('click', act).on('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } })
         .on('pointerenter', e => showTip(e, `<div class="tt"><span class="sw" style="background:${pal()[k]}"></span>${esc(D.dict.citizenship[c])} · ${GROUPS[k]}</div><table>
-          <tr><td>Deaths</td><td class="n">${fmt(d)}</td></tr><tr><td>Members</td><td class="n">${fmt(m)}</td></tr><tr><td>Deaths per 100</td><td class="n">${m >= 30 ? fmt2(d / m * 100) : 'too few members'}</td></tr></table>
-          ${c === lead ? '<div style="margin-top:4px">★ Leads this role</div>' : ''}`))
+          <tr><td>Lives lost</td><td class="n">${fmt(d)}</td></tr><tr><td>People</td><td class="n">${fmt(m)}</td></tr><tr><td>Lost per 100</td><td class="n">${m >= 30 ? fmt2(d / m * 100) : 'too few people'}</td></tr></table>
+          ${c === lead ? '<div style="margin-top:4px">★ Most affected in this role</div>' : ''}`))
         .on('pointermove', moveTip).on('pointerleave', hideTip);
     });
   });
@@ -1137,8 +1137,8 @@ function renderGrid() {
     svg.append('text').attr('x', 0).attr('y', headH + ri * rh + rh / 2 + 4).attr('class', 'row ' + (sel ? 't1 bold' : 't1')).style('cursor', 'pointer')
       .text(truncate(D.dict.citizenship[c], Math.floor(labelW / 6.5))).on('click', () => { S.country = sel ? -1 : c; update(); });
   });
-  const mName = { deaths: 'most deaths', members: 'most members', rate: 'highest death rate (min. 3 deaths)' }[S.metric];
-  $('leaders').innerHTML = leaders.length ? `Leaders by ${mName}: ` + leaders.map(([k, c, v]) => `${GROUP_SHORT[k]} → <b>${esc(D.dict.citizenship[c])}</b> (${vf(v)})`).join(' · ') : '';
+  const mName = { deaths: 'most lives lost', members: 'most people on expeditions', rate: 'highest rate of loss (at least 3 lost)' }[S.metric];
+  $('leaders').innerHTML = leaders.length ? `Most affected, by ${mName}: ` + leaders.map(([k, c, v]) => `${GROUP_SHORT[k]} → <b>${esc(D.dict.citizenship[c])}</b> (${vf(v)})`).join(' · ') : '';
 }
 
 // ---------- causes ----------
@@ -1152,7 +1152,7 @@ function renderCauses() {
   const H = order.length * rh + 44;
   const svg = d3.select(el).selectAll('svg').data([0]).join('svg').attr('width', W).attr('height', H);
   svg.selectAll('*').remove();
-  svg.append('text').attr('x', labelW).attr('y', 11).attr('class', 'bold').text('Deaths');
+  svg.append('text').attr('x', labelW).attr('y', 11).attr('class', 'bold').text('Lives lost');
   svg.append('text').attr('x', labelW + colW + gap).attr('y', 11).attr('class', 'bold').text('Median altitude (IQR)');
   const ax = d3.scaleLinear([0, d3.max(cnt) || 1], [0, colW - 60]);
   const hx = d3.scaleLinear([4000, 8900], [0, colW - 10]).clamp(true);
@@ -1181,7 +1181,7 @@ function renderCauses() {
       row.append('line').attr('x1', x0 + hx(q1)).attr('x2', x0 + hx(q3)).attr('y1', rh / 2).attr('y2', rh / 2).attr('stroke', pal()[k]).attr('stroke-width', 4).attr('stroke-linecap', 'round').attr('opacity', 0.45);
       row.append('circle').attr('cx', x0 + hx(md)).attr('cy', rh / 2).attr('r', 5).attr('fill', pal()[k]).attr('stroke', 'var(--card)').attr('stroke-width', 2);
       row.on('pointerenter', e => showTip(e, `<div class="tt"><span class="sw" style="background:${pal()[k]}"></span>${CAUSES[k]}</div><table>
-        <tr><td>Deaths</td><td class="n">${fmt(cnt[k])}</td></tr><tr><td>Median altitude</td><td class="n">${fmtM(md)}</td></tr>
+        <tr><td>Lives lost</td><td class="n">${fmt(cnt[k])}</td></tr><tr><td>Median altitude</td><td class="n">${fmtM(md)}</td></tr>
         <tr><td>Middle half</td><td class="n">${fmt(q1)}–${fmtM(q3)}</td></tr></table>`)).on('pointermove', moveTip).on('pointerleave', hideTip);
     } else {
       row.append('text').attr('x', x0).attr('y', rh / 2 + 4).text(h.length ? 'too few' : '–');
@@ -1202,7 +1202,7 @@ const COLS = [
 ];
 function openTable() {
   const rows = filteredDeaths(), shown = rows.slice(0, 600);
-  $('tableTitle').textContent = `${fmt(rows.length)} deaths${rows.length > shown.length ? ` (showing latest ${shown.length}; download CSV for all)` : ''}`;
+  $('tableTitle').textContent = `${fmt(rows.length)} ${rows.length === 1 ? 'person' : 'people'} remembered${rows.length > shown.length ? ` (showing latest ${shown.length}; download CSV for all)` : ''}`;
   $('deathTable').innerHTML = `<thead><tr>${COLS.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>` +
     shown.map(i => `<tr>${COLS.map(c => `<td${c[2] ? ' class="n"' : ''}>${esc(String(c[1](i)))}</td>`).join('')}</tr>`).join('') + '</tbody>';
   $('tableDlg').showModal();

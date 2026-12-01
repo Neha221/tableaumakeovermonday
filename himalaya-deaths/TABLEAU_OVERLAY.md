@@ -19,7 +19,7 @@ https://neha221.github.io/tableaumakeovermonday/himalaya-deaths/?story=0&view=he
 | Parameter | What it does |
 |---|---|
 | `story=0` | Skips the intro story so the overlay opens straight into the explorer. Leave it out if you want the story to play when the overlay opens. |
-| `view=hero` | Shows only the mountain view: KPIs, filters, mountain and timeline dock. The page title and the "Dig deeper" charts are hidden. This is best for overlays. |
+| `view=hero` | Shows only the mountain view: KPIs, filters, mountain and timeline dock. The page title and the "Understanding the loss" charts are hidden. This is best for overlays. |
 | `theme=light` | Light theme, to match a light dashboard (the default is dark). |
 | `bg=transparent` | Removes the page background so the dashboard can show through behind the mountain. See the note in step 5. |
 | `layout=year` | Opens in the Timeline layout instead of Mountains. |

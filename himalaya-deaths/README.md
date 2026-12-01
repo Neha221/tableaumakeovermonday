@@ -1,4 +1,4 @@
-# Deaths in the Himalaya — interactive data app
+# The Ones Who Stayed: lives lost in the Himalaya
 
 A static D3 web app exploring 1,106 deaths among 76,519 expedition members on Nepal Himalayan peaks (1905–2019).
 Built for GitHub Pages and for embedding as a **Web Page** object in a Tableau dashboard.
