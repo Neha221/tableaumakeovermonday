@@ -2,10 +2,10 @@
 
 The app is a normal web page, so Tableau shows it through a **Web Page** object. An overlay is a *floating* Web Page object that sits on top of your dashboard. You can toggle it with a Show/Hide button, and your dashboard's own actions can drive it.
 
-App URL (GitHub Pages):
+App URL (GitHub Pages). The older address `https://neha221.github.io/tableaumakeovermonday/himalaya-deaths/` still works: it forwards here and keeps any URL parameters.
 
 ```
-https://neha221.github.io/tableaumakeovermonday/himalaya-deaths/
+https://neha221.github.io/tableaumakeovermonday/weeks/2026-11-30-himalaya-deaths/
 ```
 
 ## 1. Pick the URL for the overlay
@@ -13,7 +13,7 @@ https://neha221.github.io/tableaumakeovermonday/himalaya-deaths/
 Add URL parameters to choose what the overlay shows. Recommended starting point:
 
 ```
-https://neha221.github.io/tableaumakeovermonday/himalaya-deaths/?story=0&view=hero
+https://neha221.github.io/tableaumakeovermonday/weeks/2026-11-30-himalaya-deaths/?story=0&view=hero
 ```
 
 | Parameter | What it does |
@@ -62,7 +62,7 @@ You can make a click on a mark in your Tableau sheets filter the overlay:
 2. **Source:** your sheet(s). **Run action on:** Select.
 3. **URL:** the app URL with the clicked field inserted, for example:
    ```
-   https://neha221.github.io/tableaumakeovermonday/himalaya-deaths/?story=0&view=hero&country=<Citizenship>
+   https://neha221.github.io/tableaumakeovermonday/weeks/2026-11-30-himalaya-deaths/?story=0&view=hero&country=<Citizenship>
    ```
    Use **Insert ▸** to add fields such as `<Peak Name>`, `<Season>` or `<Year>`. Field values must match the app's names: country names as in the data (`Nepal`, `USA`, `S Korea`, …) and peak names (`Everest`, `Ama Dablam`, …).
 4. **URL Target:** *Web Page Object* → choose the overlay object.
