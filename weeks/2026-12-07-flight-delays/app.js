@@ -168,13 +168,16 @@ function renderAll() { refreshOptions(); renderKpis(); renderLegend(); renderBoa
 function totalsIn(a, b) { const t = D.totals, s = k => d3.sum(t[k].slice(a, b + 1)); return { canc: s('canc'), cancUS: s('cancUS'), delays: s('delays'), delaysUS: s('delaysUS') }; }
 
 function renderKpis() {
-  let canc = 0, dl = 0, est = 0; const air = new Set();
-  scan(null, i => { canc += D.canc[i]; dl += D.dl[i]; est += D.est[i]; air.add(D.dims.airline[i]); });
+  let canc = 0, dl = 0, est = 0, nRow = 0, last = -1; const air = new Set();
+  scan(null, i => { canc += D.canc[i]; dl += D.dl[i]; est += D.est[i]; air.add(D.dims.airline[i]); nRow++; last = i; });
+  // one airline-day: show the source's own percentages; otherwise estimate from flights scheduled (rounded, it is an estimate)
+  const shC = nRow === 1 ? D.pc[last] : est ? canc / est * 100 : NaN, shD = nRow === 1 ? D.pd[last] : est ? dl / est * 100 : NaN;
+  const base = nRow === 1 ? 'As reported for this airline and day' : `Of roughly ${fmt(est < 10000 ? Math.round(est / 100) * 100 : Math.round(est / 1000) * 1000)} flights scheduled`;
   const tw = totalsIn(S.d0, S.d1), nAir = new Set(); for (let i = 0; i < D.n; i++) if (D.day[i] >= S.d0 && D.day[i] <= S.d1) nAir.add(D.dims.airline[i]);
   const kp = [[fmt(canc), 'Flights cancelled', `Worldwide, all airlines: ${fmt(tw.canc)}`],
     [fmt(dl), 'Flights delayed', `Worldwide, all airlines: ${fmt(tw.delays)}`],
-    [est ? pct(canc / est * 100) : '–', 'Share cancelled', `Of about ${fmt(est)} flights scheduled`],
-    [est ? pct(dl / est * 100) : '–', 'Share delayed', `Of about ${fmt(est)} flights scheduled`],
+    [isNaN(shC) ? '–' : pct(shC), 'Share cancelled', base],
+    [isNaN(shD) ? '–' : pct(shD), 'Share delayed', base],
     [fmt(air.size), air.size === 1 ? 'Airline listed' : 'Airlines listed', `Of ${fmt(nAir.size)} in the record these days`]];
   const host = $('kpis');
   if (!host.children.length) host.innerHTML = `<div class="khead"><span class="ktitle"><span class="bplane" aria-hidden="true">✈</span>Flight status · summary</span><b class="kclock" id="kClock"></b></div>`
@@ -367,7 +370,7 @@ function cardHtml(i) {
     <tr><td>Flights cancelled</td><td class="n">${fmt(D.canc[i])}</td><td class="n">${D.pc[i]}%</td></tr>
     <tr><td>Flights delayed</td><td class="n">${fmt(D.dl[i])}</td><td class="n">${D.pd[i]}%</td></tr>
     <tr><td>Flights that day, about</td><td class="n">${fmt(D.est[i])}</td><td></td></tr></table>`
-    + miniSplit(D.canc[i], D.dl[i], D.est[i], 'Its flights that day')
+    + miniSplit(D.canc[i], D.dl[i], D.est[i], 'Its flights that day', [D.pc[i], D.pd[i]])
     + miniBars(d3.range(NDAY).map(d => { const k = (D.airDay[D.dims.airline[i]] || [])[d]; return k == null ? null : D[M().col][k]; }), D.day[i],
       `${M().label} flights, day by day`);
 }
@@ -377,7 +380,7 @@ function apTip(j) {
   return `<div class="tt">${nm}</div><div class="meta">${D.dayLabel[A.day[j]]} · ${kind ? 'arriving' : 'departing'} · ${D.dict.region[A.region[j]]}</div><table>
     <tr><td>Flights cancelled</td><td class="n">${fmt(A.canc[j])}</td><td class="n">${A.pc[j]}%</td></tr>
     <tr><td>Flights delayed</td><td class="n">${fmt(A.dl[j])}</td><td class="n">${A.pd[j]}%</td></tr></table>`
-    + miniSplit(A.canc[j], A.dl[j], A.pc[j] ? A.canc[j] / (A.pc[j] / 100) : A.pd[j] ? A.dl[j] / (A.pd[j] / 100) : A.canc[j] + A.dl[j], 'Its flights that day')
+    + miniSplit(A.canc[j], A.dl[j], A.pc[j] ? A.canc[j] / (A.pc[j] / 100) : A.pd[j] ? A.dl[j] / (A.pd[j] / 100) : A.canc[j] + A.dl[j], 'Its flights that day', [A.pc[j], A.pd[j]])
     + miniBars(d3.range(NDAY).map(d => days[d] == null ? null : A[col][days[d]]), A.day[j], `${mc ? 'Cancelled' : 'Delayed'}, ${kind ? 'arriving' : 'departing'} (bars) and ${kind ? 'departing' : 'arriving'} (outline)`,
       d3.range(NDAY).map(d => other[d] == null ? null : A[col][other[d]]));
 }
@@ -395,7 +398,8 @@ function miniBars(vals, cur, title, ghost) {
   });
   return `<div class="mt">${title}</div><svg class="mini" width="${W}" height="${H + 16}" viewBox="0 0 ${W} ${H + 16}">${g}</svg>`;
 }
-function miniSplit(c, d, total, title) {
+function miniSplit(c, d, total, title, src) {   // src: [% cancelled, % late] as reported, so labels match the source exactly
+  if (src) { c = src[0]; d = src[1]; total = Math.max(100, c + d); }
   total = Math.max(total, c + d) || 1;
   const parts = [[c, 'Cancelled', 'var(--accent)'], [d, 'Late', 'color-mix(in srgb, var(--accent) 45%, transparent)'], [total - c - d, 'On time', 'var(--line)']];
   return `<div class="mt">${title}</div><div class="split">${parts.map(([v, , col]) => `<span style="width:${(v / total * 100).toFixed(1)}%;background:${col}"></span>`).join('')}</div>
@@ -480,13 +484,13 @@ function renderAgg() {
 }
 
 function renderBy() {
-  const ev = new Map(), est = new Map();
-  scan('airline', i => { const a = D.dims.airline[i]; ev.set(a, (ev.get(a) || 0) + val(i)); est.set(a, (est.get(a) || 0) + D.est[i]); });
+  const ev = new Map(), est = new Map(), one = new Map();   // one: the row index when an airline has a single row, so its share matches the source
+  scan('airline', i => { const a = D.dims.airline[i]; ev.set(a, (ev.get(a) || 0) + val(i)); est.set(a, (est.get(a) || 0) + D.est[i]); one.set(a, one.has(a) ? -1 : i); });
   const rows = [...ev].filter(d => d[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10).map(d => d[0]);
   const el = $('byChart'), W = el.clientWidth || 500, rh = 24, lw = Math.min(150, W * 0.3), H = rows.length * rh + 22, half = (W - lw - 50) / 2;
   if (!rows.length) { el.innerHTML = '<div class="empty">No airline in the record matches these filters.</div>'; return; }
   const a = d3.scaleLinear().domain([0, d3.max(rows, k => ev.get(k))]).range([0, half - 40]);
-  const rate = k => ev.get(k) / est.get(k) * 100;
+  const rate = k => one.get(k) >= 0 ? D[M().pct][one.get(k)] : ev.get(k) / est.get(k) * 100;
   const b = d3.scaleLinear().domain([0, d3.max(rows, rate)]).range([0, half - 34]);
   el.innerHTML = '';
   const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
