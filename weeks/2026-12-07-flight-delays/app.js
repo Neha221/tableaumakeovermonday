@@ -45,6 +45,8 @@ function applyPalette() {
   st.setProperty('--zone', d3.color(zl).copy({ opacity: 0.08 }).formatRgb());
   st.setProperty('--glow', d3.color(acc).copy({ opacity: dark ? 0.16 : 0.1 }).formatRgb());
   st.setProperty('--flower-core', hclHex(m.h, 18, dark ? 97 : 98));
+  st.setProperty('--board-hi', hclHex(m.h, m.c + 8, 76));   // the board is always a dark screen
+  st.setProperty('--board-num', hclHex(m.h, m.c * 0.6, 90));
 }
 
 // ---------- state ----------
@@ -52,7 +54,7 @@ const fmt = d3.format(','), pct = v => Math.round(v) + '%';
 const $ = id => document.getElementById(id);
 let D, S, NDAY, ORDER = {}, AIRCAT = {}, story = null, storyHL = null, playing = null, pinned = null;
 const DEFAULT = () => ({ d0: 0, d1: NDAY - 1, f: Object.fromEntries(CONFIG.dims.map(d => [d.key, -1])), colorBy: CONFIG.defaultColor,
-  layout: 'wall', measure: 'canc', ap: 0, theme: S ? S.theme : 'dark' });
+  layout: 'wall', measure: 'canc', ap: 0, board: 'air', theme: S ? S.theme : 'dark' });
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dur = ms => reduced ? 0 : ms;
 const M = () => CONFIG.measures[S.measure];
@@ -190,12 +192,14 @@ function renderLegend() {
 const PLANE = 'M0,-5C.75,-5 1,-4.1 1,-3.2V-1.1L5,1.1V2.3L1,1.3 .75,3.4 2.1,4.3V5.1L0,4.6-2.1,5.1V4.3L-.75,3.4-1,1.3-5,2.3V1.1L-1,-1.1V-3.2C-1,-4.1-.75,-5 0,-5Z';
 function heroSvg() {
   const el = $('hero'), W = el.clientWidth, H = el.clientHeight;
+  stopBoard(); d3.select(el).select('div.board').remove();
   const svg = d3.select(el).selectAll('svg').data([0]).join('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img');
   if (svg.select('defs').empty()) svg.append('defs').append('path').attr('id', 'plane').attr('d', PLANE);
   svg.on('click', () => unpin());
   return { svg, W, H };
 }
 function renderHero() {
+  if (S.layout === 'board') { renderBoard(); return; }
   if (S.layout === 'scatter') renderScatter(); else renderWall();
   highlight(storyHL);
 }
@@ -309,6 +313,106 @@ function renderScatter() {
     .attr('x', i => x(D.pd[i]) + r(D.est[i]) + 4).attr('y', i => y(D.pc[i]) + 4).text(i => `${airName(i).replace(' Air Lines', '').replace(' Airlines', '')} · ${D.dayLabel[D.day[i]].slice(0, 3)}`);
   g.selectAll('text.empty').data(rows.length ? [] : [0]).join('text').attr('class', 'empty').attr('x', W / 2).attr('y', H / 2).attr('text-anchor', 'middle').text('No airline in the record matches these filters');
   $('heroNote').textContent = `Each circle is one airline on one day, sized by its flights. Faded circles are earlier days; lines follow the 12 largest airlines from day to day. ${S.d0 === S.d1 ? '' : 'Press play to watch the days unfold. '}Shares come rounded to whole per cent.`;
+}
+
+// ---------- DEPARTURES BOARD: split-flap rows for the chosen days ----------
+const REG_CODE = ['USA', 'CAN', 'LAT', 'EUR', 'ASP', 'MEA'];
+const FLAP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+let boardTimer = null, flapTimer = null, boardPage = 0, boardSig = '';
+function stopBoard() { clearInterval(boardTimer); clearInterval(flapTimer); boardTimer = flapTimer = null; }
+const up = t => String(t).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9%&·'\-\/ .]/g, '');
+const padR = (t, n) => { t = up(t); return t.length > n ? t.slice(0, n - 1) + '.' : t.padEnd(n); };
+const padL = (t, n) => up(t).padStart(n).slice(-n);
+function boardRows() {
+  const mc = S.measure === 'canc', rows = [];
+  if (S.board === 'air') {
+    scan(null, i => { const v = val(i); if (v > 0) rows.push({ i, day: D.day[i], name: airName(i), reg: D.dims.region[i], v, sh: share(i), other: mc ? D.dl[i] : D.canc[i] }); });
+  } else {
+    const A = D.ap, kind = S.board === 'dep' ? 0 : 1;
+    for (let j = 0; j < A.n; j++) {
+      if (A.kind[j] !== kind || A.day[j] < S.d0 || A.day[j] > S.d1) continue;
+      if (S.f.region >= 0 && A.region[j] !== S.f.region) continue;
+      const v = mc ? A.canc[j] : A.dl[j]; if (!v) continue;
+      const nm = A.dict.name[A.name[j]], code = nm.slice(-4, -1);
+      rows.push({ day: A.day[j], name: nm.replace(/\s*\([A-Z]{3}\)$/, ''), code, reg: A.region[j], v, sh: mc ? A.pc[j] : A.pd[j], other: mc ? A.dl[j] : A.canc[j] });
+    }
+  }
+  return rows.sort((a, b) => b.v - a.v || a.day - b.day);
+}
+function renderBoard() {
+  const el = $('hero');
+  d3.select(el).selectAll('svg').remove();
+  const W = el.clientWidth, H = el.clientHeight, air = S.board === 'air', mc = S.measure === 'canc';
+  const status = mc ? 'CANCELLED' : 'DELAYED';
+  const narrow = W < 900;
+  // columns: [header, width in chars, align, value]
+  const cols = air
+    ? [['DAY', 6, 'l', r => D.dayLabel[r.day].slice(0, 6)], ['AIRLINE', narrow ? 16 : 22, 'l', r => r.name], ...(narrow ? [] : [['FROM', 3, 'l', r => REG_CODE[r.reg]]]),
+       ['FLIGHTS', 5, 'r', r => fmt(r.v)], ['SHARE', 4, 'r', r => r.sh + '%'], ...(narrow ? [] : [[mc ? 'LATE' : 'CANC', 5, 'r', r => fmt(r.other)]]), ['STATUS', 9, 'l', () => status]]
+    : [['DAY', 6, 'l', r => D.dayLabel[r.day].slice(0, 6)], ['CODE', 3, 'l', r => r.code], ['AIRPORT', narrow ? 14 : 20, 'l', r => r.name],
+       ['FLIGHTS', 5, 'r', r => fmt(r.v)], ...(narrow ? [] : [['SHARE', 4, 'r', r => r.sh + '%'], [mc ? 'LATE' : 'CANC', 5, 'r', r => fmt(r.other)]]), ['STATUS', 9, 'l', () => status]];
+  const chars = d3.sum(cols, c => c[1]) + cols.length - 1;
+  const cw = Math.max(9, Math.min(26, (W - 90) / (chars + 1))), ch = Math.round(cw * 1.42), rowH = ch + 8;
+  const per = Math.max(3, Math.floor((H - 112) / rowH));
+  const rows = boardRows(), pages = Math.max(1, Math.ceil(rows.length / per));
+  const sig = [S.d0, S.d1, S.board, S.measure, ...CONFIG.dims.map(d => S.f[d.key]), per].join('|');
+  if (sig !== boardSig) { boardPage = 0; boardSig = sig; }
+  boardPage = Math.min(boardPage, pages - 1);
+  let b = d3.select(el).select('div.board');
+  if (b.empty()) {
+    b = d3.select(el).append('div').attr('class', 'board');
+    b.html(`<div class="bhead"><div class="btitle"><span class="bplane" aria-hidden="true">✈</span><b id="bTitle"></b></div>
+      <div class="seg mini" id="boardSeg" role="group" aria-label="Board"><button type="button" data-v="air">Airlines</button><button type="button" data-v="dep">Departing airports</button><button type="button" data-v="arr">Arriving airports</button></div>
+      <div class="bclock" id="bClock"></div></div><div class="brows" id="bRows" role="table"></div>
+      <div class="bfoot"><button type="button" class="bnav" id="bPrev" aria-label="Previous page">‹</button><span id="bPage"></span><button type="button" class="bnav" id="bNext" aria-label="Next page">›</button><span class="bnote" id="bNote"></span></div>`);
+    b.selectAll('#boardSeg button').on('click', function () { S.board = this.dataset.v; update(); });
+    b.select('#bPrev').on('click', () => { boardPage = (boardPage - 1 + pagesNow()) % pagesNow(); drawPage(true); restartBoard(); });
+    b.select('#bNext').on('click', () => { boardPage = (boardPage + 1) % pagesNow(); drawPage(true); restartBoard(); });
+    b.on('pointerenter', () => { clearInterval(boardTimer); boardTimer = null; }).on('pointerleave', restartBoard);
+  }
+  b.style('--cw', cw.toFixed(1) + 'px').style('--ch', ch + 'px').style('--rh', rowH + 'px');
+  b.selectAll('#boardSeg button').attr('aria-pressed', function () { return String(this.dataset.v === S.board); });
+  $('bTitle').textContent = `${air ? 'Departures' : S.board === 'dep' ? 'Departing from' : 'Arriving at'} · ${mc ? 'cancelled' : 'delayed'} flights`;
+  $('bClock').textContent = dayRange();
+  $('bNote').textContent = air ? 'One row per airline per day, most first. Hover to pause.' : 'One row per airport per day, most first. Airline filters don’t apply. Hover to pause.';
+  const pagesNow = () => Math.max(1, Math.ceil(boardRows().length / per));
+  function cellsHtml(txt, n, al, cls) {
+    const t = al === 'r' ? padL(txt, n) : padR(txt, n);
+    return [...t].map(c => `<i class="f${cls ? ' ' + cls : ''}" data-c="${c === ' ' ? '' : c}">${c === ' ' ? '' : c}</i>`).join('');
+  }
+  function drawPage(flip) {
+    const list = boardRows(), slice = list.slice(boardPage * per, boardPage * per + per);
+    const head = `<div class="brow bh" role="row">${cols.map(c => `<span class="bc" role="columnheader" style="width:calc(${c[1]} * var(--cw))">${c[0]}</span>`).join('')}</div>`;
+    const body = slice.map((r, k) => `<div class="brow${r.i != null ? ' clk' : ''}" role="row" data-k="${k}">${cols.map((c, ci) => `<span class="bc" role="cell" style="width:calc(${c[1]} * var(--cw))">${cellsHtml(c[3](r), c[1], c[2], c[0] === 'STATUS' ? 'st' : c[0] === 'FLIGHTS' ? 'num' : '')}</span>`).join('')}</div>`).join('');
+    const empty = list.length ? '' : `<div class="bempty">${air ? 'No airline in the record matches these filters' : 'No airport in the record matches these filters'}</div>`;
+    $('bRows').innerHTML = head + body + empty;
+    $('bPage').textContent = list.length ? `Page ${boardPage + 1} of ${Math.max(1, Math.ceil(list.length / per))} · ${fmt(list.length)} rows` : '';
+    d3.select('#bRows').selectAll('div.brow:not(.bh)').each(function () {
+      const r = slice[+this.dataset.k]; if (!r) return;
+      const row = d3.select(this);
+      row.on('pointerenter', e => showTip(e, r.i != null ? cardHtml(r.i) : `<div class="tt">${r.name} (${r.code})</div><div class="meta">${D.dayLabel[r.day]} · ${S.board === 'dep' ? 'departing' : 'arriving'}</div><table><tr><td>Flights ${mc ? 'cancelled' : 'delayed'}</td><td class="n">${fmt(r.v)}</td><td class="n">${r.sh}%</td></tr><tr><td>Flights ${mc ? 'delayed' : 'cancelled'}</td><td class="n">${fmt(r.other)}</td><td></td></tr></table>`))
+        .on('pointermove', moveTip).on('pointerleave', hideTip);
+      if (r.i != null) { row.datum(r.i).classed('mark', true).on('click', e => { e.stopPropagation(); pin(r.i); }); }
+    });
+    highlight(storyHL);
+    if (flip && !reduced) flipAll();
+  }
+  function flipAll() {
+    clearInterval(flapTimer);
+    const cells = [...document.querySelectorAll('#bRows .brow:not(.bh) i.f')].filter(c => c.dataset.c);
+    cells.forEach((c, k) => { c._n = 3 + (k % 7) + Math.floor(Math.random() * 4); c.classList.add('go'); });
+    flapTimer = setInterval(() => {
+      let busy = 0;
+      cells.forEach(c => { if (c._n > 0) { busy++; c._n--; c.textContent = c._n ? FLAP[(Math.random() * FLAP.length) | 0] : c.dataset.c; if (!c._n) c.classList.remove('go'); } });
+      if (!busy) { clearInterval(flapTimer); flapTimer = null; }
+    }, 55);
+  }
+  function restartBoard() {
+    clearInterval(boardTimer); boardTimer = null;
+    if (pagesNow() > 1 && !reduced) boardTimer = setInterval(() => { boardPage = (boardPage + 1) % pagesNow(); drawPage(true); }, 7000);
+  }
+  drawPage(true); restartBoard();
+  $('heroNote').textContent = `Each row is one ${air ? 'airline' : 'airport'} on one day, with how many of its flights were ${mc ? 'cancelled' : 'delayed'} and what share of its flights that was. Pages turn every few seconds; hover to hold one.`;
 }
 
 function cardHtml(i) {
@@ -554,9 +658,10 @@ function readUrl() {
   }
   CONFIG.dims.forEach(d => { const v = p.get(d.key); if (v != null) { const k = D.dict[d.key].findIndex(x => x.toLowerCase() === v.toLowerCase()); if (k >= 0) S.f[d.key] = k; } });
   if (CONFIG.dims.some(d => d.key === p.get('color'))) S.colorBy = p.get('color');
-  if (['wall', 'scatter'].includes(p.get('layout'))) S.layout = p.get('layout');
+  if (['wall', 'scatter', 'board'].includes(p.get('layout'))) S.layout = p.get('layout');
   if (['canc', 'dl'].includes(p.get('measure'))) S.measure = p.get('measure');
   if (p.get('airports') === 'arriving') S.ap = 1;
+  if (['air', 'dep', 'arr'].includes(p.get('board'))) S.board = p.get('board');
   if (['dark', 'light'].includes(p.get('theme'))) S.theme = p.get('theme');
   if (p.get('hue') && !isNaN(+p.get('hue'))) HUE.h = +p.get('hue');
   if (p.get('chroma') && !isNaN(+p.get('chroma'))) HUE.c = +p.get('chroma');
@@ -572,6 +677,7 @@ function writeUrl() {
   if (S.layout !== 'wall') p.set('layout', S.layout);
   if (S.measure !== 'canc') p.set('measure', S.measure);
   if (S.ap) p.set('airports', 'arriving');
+  if (S.board !== 'air') p.set('board', S.board);
   if (S.theme !== 'dark') p.set('theme', S.theme);
   if (HUE.h !== CONFIG.hue.h) p.set('hue', HUE.h);
   if (HUE.c !== CONFIG.hue.c) p.set('chroma', HUE.c);

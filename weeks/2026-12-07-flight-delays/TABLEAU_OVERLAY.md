@@ -24,6 +24,8 @@ https://neha221.github.io/tableaumakeovermonday/weeks/2026-12-07-flight-delays/?
 | `bg=transparent` | Removes the page background. See the note in step 5. |
 | `hue=250&chroma=40` | Overrides the week's single hue (for previews or matching a dashboard). |
 | `layout=scatter` | Opens on "Late or cancelled" (share delayed vs share cancelled) instead of "The wall". |
+| `layout=board` | Opens the split-flap **Departures board**: one row per airline (or airport) per day for the chosen days, pages turning every few seconds. |
+| `board=dep` / `board=arr` | Board lists departing or arriving airports instead of airlines. |
 | `measure=dl` | The wall counts delayed flights instead of cancelled ones. |
 | `color=region` | Colours by home region instead of airline type (`color=type`, the default). |
 | `days=13` / `days=13-14` / `days=fri` | Day or day range, by day of the month (11–14) or weekday. One day on the wall shows that day's airlines. |

@@ -108,6 +108,7 @@ Folder: `weeks/2026-12-07-flight-delays/`. Data: FlightAware workbook (`data/sou
 - **Hero, two layouts (the owner picked option "D": both):**
   - *The wall*: four day columns of plane marks, each plane a fixed number of flights (10 cancelled flights unfiltered). Clicking a day's name (or one day in the dock) regroups the planes by airline for that day. Measure toggle: cancelled or delayed.
   - *Late or cancelled*: airline-days placed by share delayed vs share cancelled (sqrt y), sized by estimated flights, with lines following the 12 largest airlines day to day.
+- *Departures board* (the owner's idea, added after the first preview): a split-flap airport TV listing airline-days or airport-days for the chosen days, most first, auto-paging every 7 s with a flap animation. It is always a dark screen, even in the light theme, with text in light steps of the week's hue (`--board-hi`, `--board-num`).
 - Dock: story, play (days build up cumulatively), day brush where a click selects one day.
 - Story: ordinary Wednesday → Friday the 13th → who stayed on the ground → the regional airlines → Saturday late not cancelled → explore. Scenes set layout and days.
 - Supporting charts: worldwide totals by day (US vs elsewhere), hardest-hit airlines (count and share), share cancelled for the six largest airlines by day, busiest airports (departing/arriving).
