@@ -13,7 +13,7 @@
 // ---------- CONFIG ----------
 const CONFIG = {
   title: 'When the Sky Went Quiet',
-  subtitle: 'Four days of flights around the world, 11–14 November 2026. On Friday the 13th the US stopped every departure for more than four hours. Each plane here stands for flights that never left, and the travellers who didn’t get where they were going.',
+  subtitle: 'Four days of flights around the world, 11–14 November 2026. On Friday the 13th the US stopped every departure for more than four hours. Each row on the board stands for flights that never left, and the travellers who didn’t get where they were going.',
   data: 'data/flights.json',
   dims: [
     { key: 'region', label: 'Region', all: 'All regions', color: true },
@@ -54,7 +54,7 @@ const fmt = d3.format(','), pct = v => Math.round(v) + '%';
 const $ = id => document.getElementById(id);
 let D, S, NDAY, ORDER = {}, AIRCAT = {}, story = null, storyHL = null, playing = null, pinned = null;
 const DEFAULT = () => ({ d0: 0, d1: NDAY - 1, f: Object.fromEntries(CONFIG.dims.map(d => [d.key, -1])), colorBy: CONFIG.defaultColor,
-  layout: 'wall', measure: 'canc', ap: 0, board: 'air', theme: S ? S.theme : 'dark' });
+  measure: 'canc', ap: 0, board: 'air', theme: S ? S.theme : 'dark' });
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dur = ms => reduced ? 0 : ms;
 const M = () => CONFIG.measures[S.measure];
@@ -71,13 +71,15 @@ function init(raw) {
     for (let i = 0; i < D.n; i++) c[D.dims[key][i]] += D.canc[i];
     ORDER[key] = d3.range(c.length).sort((a, b) => c[b] - c[a]);
   });
+  D.airDay = []; for (let i = 0; i < D.n; i++) (D.airDay[D.dims.airline[i]] ||= [])[D.day[i]] = i;
+  D.apDay = [[], []]; for (let j = 0; j < D.ap.n; j++) (D.apDay[D.ap.kind[j]][D.ap.name[j]] ||= [])[D.ap.day[j]] = j;
   ['region', 'type'].forEach(k => { AIRCAT[k] = []; for (let i = 0; i < D.n; i++) AIRCAT[k][D.dims.airline[i]] = D.dims[k][i]; });
   S = DEFAULT();
   readUrl();
   $('subtitle').textContent = CONFIG.subtitle; $('foot').textContent = CONFIG.foot;
   buildControls(); applyTheme(); renderAll();
   const p = new URLSearchParams(location.search);
-  if (!p.has('story') && !location.hash && ![...p.keys()].some(k => ['days', 'region', 'type', 'airline', 'layout', 'measure'].includes(k))) startStory();
+  if (!p.has('story') && !location.hash && ![...p.keys()].some(k => ['days', 'region', 'type', 'airline', 'board', 'measure'].includes(k))) startStory();
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderAll, 80); });
 }
 
@@ -94,6 +96,11 @@ const shade = (key, code) => { const n = D.dict[key].length, r = Math.max(0, ran
 const colorOfKey = code => shade(S.colorBy, code);
 const colorOf = i => colorOfKey(D.dims[S.colorBy][i]);
 const colorOfAirline = a => colorOfKey(AIRCAT[S.colorBy][a]);
+function boardShade(i) {
+  const key = S.colorBy, n = D.dict[key].length, r = Math.max(0, rankOf(key, D.dims[key][i]));
+  const step = (STEPS[n] || [0, 1, 2, 3, 4, 5])[Math.min(r, 5)];
+  return hclHex(HUE.h, HUE.c * (step === 0 ? 0.6 : 1), 92 - step * 7);   // lighter steps: the board is near-black
+}
 const dayRange = () => S.d0 === S.d1 ? D.dayLabel[S.d0] : `${D.dayLabel[S.d0].replace(/ Nov$/, '')} – ${D.dayLabel[S.d1]}`;
 
 // ---------- controls ----------
@@ -115,7 +122,6 @@ function buildControls() {
   CONFIG.dims.filter(d => d.color).forEach(d => cs.add(new Option(d.label, d.key)));
   cs.value = S.colorBy; cs.addEventListener('change', () => { S.colorBy = cs.value; update(); });
   syncSegs = [
-    segInit('layoutSeg', () => S.layout, v => { S.layout = v; }),
     segInit('measureSeg', () => S.measure, v => { S.measure = v; }),
     segInit('apSeg', () => S.ap, v => { S.ap = +v; })
   ];
@@ -127,7 +133,7 @@ function buildControls() {
   $('csvBtn').addEventListener('click', downloadCsv);
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    if (pinned != null) unpin(); else if (story) endStory(); else if (S.d0 === S.d1 && S.layout === 'wall') { S.d0 = 0; S.d1 = NDAY - 1; update(); }
+    if (pinned != null) unpin(); else if (story) endStory(); else if (S.d0 !== 0 || S.d1 !== NDAY - 1) { S.d0 = 0; S.d1 = NDAY - 1; update(); }
   });
 }
 function refreshOptions() {
@@ -146,21 +152,30 @@ function refreshOptions() {
   $('reset').classList.toggle('on', CONFIG.dims.some(d => S.f[d.key] >= 0) || S.d0 !== 0 || S.d1 !== NDAY - 1);
   $('colorSel').value = S.colorBy;
   syncSegs.forEach(f => f());
-  $('measureSeg').classList.toggle('disabled', S.layout === 'scatter');
 }
 function applyTheme() { document.documentElement.dataset.theme = S.theme; applyPalette(); $('themeBtn').textContent = S.theme === 'dark' ? '☀ Light' : '☾ Dark'; }
 function update() { renderAll(); writeUrl(); }
 
 // ---------- render ----------
-function renderAll() { refreshOptions(); renderKpis(); renderLegend(); renderHero(); renderDock(); renderAgg(); renderBy(); renderSlope(); renderAirports(); if (pinned != null) showCard(pinned); }
+function renderAll() { refreshOptions(); renderKpis(); renderLegend(); renderBoard(); renderDock(); renderAgg(); renderBy(); renderSlope(); renderAirports(); if (pinned != null) showCard(pinned); }
 
 function totalsIn(a, b) { const t = D.totals, s = k => d3.sum(t[k].slice(a, b + 1)); return { canc: s('canc'), cancUS: s('cancUS'), delays: s('delays'), delaysUS: s('delaysUS') }; }
 
 function renderKpis() {
   let canc = 0, dl = 0, est = 0; const air = new Set();
   scan(null, i => { canc += D.canc[i]; dl += D.dl[i]; est += D.est[i]; air.add(D.dims.airline[i]); });
-  $('kpis').innerHTML = [[fmt(canc), 'Flights cancelled'], [fmt(dl), 'Flights delayed'], [est ? pct(canc / est * 100) : '–', 'Of their flights cancelled'], [fmt(air.size), air.size === 1 ? 'Airline' : 'Airlines']]
-    .map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+  const kp = [[fmt(canc), 'Flights cancelled'], [fmt(dl), 'Flights delayed'], [est ? pct(canc / est * 100) : '–', 'Of their flights cancelled'], [fmt(air.size), air.size === 1 ? 'Airline listed' : 'Airlines listed']];
+  const host = $('kpis');
+  if (!host.children.length) host.innerHTML = kp.map(() => '<div class="kpi"><div class="v"></div><div class="l"></div></div>').join('');
+  [...host.children].forEach((c, k) => {
+    const [v, l] = kp[k], t = padL(v, 6), vEl = c.querySelector('.v');
+    c.querySelector('.l').textContent = l;
+    if (vEl.dataset.t === t) return;
+    vEl.dataset.t = t;
+    vEl.innerHTML = [...t].map(ch => `<i class="f" data-c="${ch === ' ' ? '' : ch}">${ch === ' ' ? '' : ch}</i>`).join('');
+    vEl.setAttribute('aria-label', v);
+    flap([...vEl.querySelectorAll('i.f')], 'kpi' + k);
+  });
   const t = totalsIn(S.d0, S.d1), filtered = CONFIG.dims.some(d => S.f[d.key] >= 0);
   let listed = 0; for (let i = 0; i < D.n; i++) if (D.day[i] >= S.d0 && D.day[i] <= S.d1) listed += D.canc[i];
   let s = `Worldwide, <b>${fmt(t.canc)}</b> flights were cancelled and <b>${fmt(t.delays)}</b> ran late ${S.d0 === S.d1 ? 'on' : 'from'} ${dayRange()}. `
@@ -189,138 +204,24 @@ function renderLegend() {
 }
 
 // ---------- HERO ----------
-const PLANE = 'M0,-5C.75,-5 1,-4.1 1,-3.2V-1.1L5,1.1V2.3L1,1.3 .75,3.4 2.1,4.3V5.1L0,4.6-2.1,5.1V4.3L-.75,3.4-1,1.3-5,2.3V1.1L-1,-1.1V-3.2C-1,-4.1-.75,-5 0,-5Z';
-function heroSvg() {
-  const el = $('hero'), W = el.clientWidth, H = el.clientHeight;
-  stopBoard(); d3.select(el).select('div.board').remove();
-  const svg = d3.select(el).selectAll('svg').data([0]).join('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img');
-  if (svg.select('defs').empty()) svg.append('defs').append('path').attr('id', 'plane').attr('d', PLANE);
-  svg.on('click', () => unpin());
-  return { svg, W, H };
-}
-function renderHero() {
-  if (S.layout === 'board') { renderBoard(); return; }
-  if (S.layout === 'scatter') renderScatter(); else renderWall();
-  highlight(storyHL);
-}
-
-function wallGroups(rows) {
-  if (S.d0 !== S.d1) return d3.range(S.d0, S.d1 + 1).map(d => ({ key: 'd' + d, day: d, label: D.dayLabel[d], rows: rows.filter(i => D.day[i] === d) }));
-  const by = d3.rollups(rows, v => d3.sum(v, val), i => D.dims.airline[i]).sort((a, b) => b[1] - a[1]);
-  const top = by.slice(0, by.length > 10 ? 9 : 10).map(d => d[0]), rest = new Set(by.slice(top.length).map(d => d[0]));
-  const g = top.map(a => ({ key: 'a' + a, airline: a, label: D.dict.airline[a], rows: rows.filter(i => D.dims.airline[i] === a) }));
-  if (rest.size) g.push({ key: 'other', label: `${rest.size} other airlines`, rows: rows.filter(i => rest.has(D.dims.airline[i])) });
-  return g;
-}
-function renderWall() {
-  const { svg, W, H } = heroSvg(), single = S.d0 === S.d1;
-  svg.selectAll('g.scatter').remove();
-  const g = svg.selectAll('g.wall').data([0]).join('g').attr('class', 'wall');
-  const rows = []; scan(null, i => { if (val(i) > 0) rows.push(i); });
-  const groups = wallGroups(rows);
-  groups.forEach(gr => { gr.total = d3.sum(gr.rows, val); });
-  const maxT = d3.max(groups, d => d.total) || 0;
-  const U = [1, 2, 5, 10, 20, 25, 50, 100].find(u => maxT / u <= 1000) || 100;
-  // glyphs: cumulative rounding keeps each column's total honest
-  groups.forEach(gr => {
-    gr.rows.sort((a, b) => rankOf(S.colorBy, D.dims[S.colorBy][a]) - rankOf(S.colorBy, D.dims[S.colorBy][b]) || val(b) - val(a));
-    let cum = 0, prev = 0; gr.glyphs = [];
-    gr.rows.forEach(i => { cum += val(i); const n = Math.round(cum / U); for (let k = prev; k < n; k++) gr.glyphs.push({ i, id: i + '-' + (k - prev) }); prev = n; });
-  });
-  const m = { t: 58, r: 18, b: 46, l: 18 }, innerW = W - m.l - m.r, innerH = H - m.t - m.b, G = Math.max(1, groups.length);
-  const gap = Math.min(28, innerW * 0.03), colW = (innerW - gap * (G - 1)) / G, maxG = d3.max(groups, d => d.glyphs.length) || 1;
-  let s = 18, per = 1;
-  for (; s > 2; s -= 0.25) { per = Math.max(1, Math.floor(colW * 0.92 / s)); if (Math.ceil(maxG / per) * s <= innerH) break; }
-  per = Math.min(per, Math.max(4, Math.ceil(Math.sqrt(maxG * 1.6))));        // keep columns tall rather than flat slabs
-  if (Math.ceil(maxG / per) * s > innerH) per = Math.max(1, Math.floor(colW * 0.92 / s));
-  const base = H - m.b, glyphs = [];
-  groups.forEach((gr, gi) => {
-    gr.x = m.l + gi * (colW + gap); gr.cx = gr.x + colW / 2;
-    const x0 = gr.cx - per * s / 2;
-    gr.glyphs.forEach((gl, k) => { gl.x = x0 + (k % per) * s + s / 2; gl.y = base - Math.floor(k / per) * s - s / 2; glyphs.push(gl); });
-    gr.top = base - Math.ceil(gr.glyphs.length / per) * s;
-  });
-  svg.attr('aria-label', `${fmt(d3.sum(groups, d => d.total))} ${M().noun}, ${single ? 'by airline on ' + D.dayLabel[S.d0] : 'by day'}. Each plane is ${U} flights.`);
-  const sc = s / 11.5;
-  const tf = d => `translate(${d.x.toFixed(1)},${d.y.toFixed(1)}) scale(${sc.toFixed(3)})`;
-  g.selectAll('use.mark').data(glyphs, d => d.id).join(
-    en => en.append('use').attr('class', 'mark').attr('href', '#plane').attr('transform', d => `translate(${d.x.toFixed(1)},${(d.y - 40).toFixed(1)}) scale(0.01)`).attr('opacity', 0)
-      .call(t => t.transition().duration(dur(600)).delay((d, k) => reduced ? 0 : Math.min(500, k * 0.6)).attr('transform', tf).attr('opacity', 1)),
-    up => up.call(t => t.transition().duration(dur(500)).attr('transform', tf).attr('opacity', 1)),
-    ex => ex.call(t => t.transition().duration(dur(250)).attr('opacity', 0).remove()))
-    .attr('fill', d => colorOf(d.i))
-    .on('pointerenter', (e, d) => showTip(e, cardHtml(d.i))).on('pointermove', moveTip).on('pointerleave', hideTip)
-    .on('click', (e, d) => { e.stopPropagation(); pin(d.i); });
-  // column labels
-  const lab = g.selectAll('g.glab').data(groups, d => d.key).join(en => { const a = en.append('g').attr('class', 'glab'); a.append('text').attr('class', 'gname'); a.append('text').attr('class', 'gtot'); a.append('text').attr('class', 'gnote'); a.append('rect').attr('class', 'ghit'); return a; });
-  const maxCh = Math.max(4, Math.floor(colW / 6.6));
-  lab.select('text.gname').attr('x', d => d.cx).attr('y', base + 18).attr('text-anchor', 'middle').text(d => d.label.length > maxCh ? d.label.slice(0, maxCh - 1) + '…' : d.label);
-  lab.select('text.gtot').attr('x', d => d.cx).attr('text-anchor', 'middle').transition().duration(dur(500)).attr('y', d => d.top - 8).text(d => d.total ? fmt(d.total) : '');
-  lab.select('text.gnote').attr('x', d => d.cx).attr('text-anchor', 'middle').attr('y', d => d.top - 24)
-    .text(d => !single && d.day === CONFIG.groundStopDay && S.measure === 'canc' ? 'US ground stop, 4+ hours' : '');
-  lab.select('rect.ghit').attr('x', d => d.x).attr('y', base + 4).attr('width', colW).attr('height', 22)
-    .style('cursor', d => d.day != null || d.airline != null ? 'pointer' : 'default')
-    .on('click', (e, d) => { e.stopPropagation(); if (d.day != null) { S.d0 = S.d1 = d.day; update(); } else if (d.airline != null) { S.f.airline = S.f.airline === d.airline ? -1 : d.airline; update(); } });
-  g.selectAll('text.empty').data(glyphs.length ? [] : [0]).join('text').attr('class', 'empty').attr('x', W / 2).attr('y', H / 2).attr('text-anchor', 'middle').text('No airline in the record matches these filters');
-  // zoom-out control for the single-day view
-  g.selectAll('g.back').data(single ? [0] : []).join(en => { const a = en.append('g').attr('class', 'back'); a.append('rect'); a.append('text'); return a; })
-    .attr('transform', `translate(${W - m.r - 92},14)`).style('cursor', 'pointer')
-    .on('click', e => { e.stopPropagation(); S.d0 = 0; S.d1 = NDAY - 1; update(); })
-    .call(a => a.select('rect').attr('width', 92).attr('height', 24).attr('rx', 12))
-    .call(a => a.select('text').attr('x', 46).attr('y', 16).attr('text-anchor', 'middle').text('← All days'));
-  $('heroNote').textContent = `Each plane is ${U === 1 ? 'one' : U} ${U === 1 ? M().noun.replace(/s$/, '') : M().noun}. ` + (single ? 'Airlines with the most on this day, left to right. Click a name to filter, Esc for all days. ' : 'Click a day’s name to see its airlines. ') + 'Hover a plane for the airline’s day.';
-}
-
-function renderScatter() {
-  const { svg, W, H } = heroSvg();
-  svg.selectAll('g.wall').remove();
-  const g = svg.selectAll('g.scatter').data([0]).join('g').attr('class', 'scatter');
-  const m = { t: 22, r: 28, b: 44, l: 58 };
-  const rows = []; scan(null, i => rows.push(i));
-  const x = d3.scaleLinear().domain([0, Math.max(60, d3.max(D.pd))]).range([m.l, W - m.r]);
-  const y = d3.scaleSqrt().domain([0, 100]).range([H - m.b, m.t]);
-  const r = d3.scaleSqrt().domain([0, d3.max(D.est)]).range([2.2, Math.min(24, H / 22)]);
-  svg.attr('aria-label', `${rows.length} airline-days, placed by share of flights delayed and share cancelled.`);
-  g.selectAll('g.y').data([0]).join('g').attr('class', 'axis gridline y').attr('transform', `translate(${m.l},0)`)
-    .call(d3.axisLeft(y).tickValues([0, 2, 10, 25, 50, 75, 100]).tickSize(-(W - m.l - m.r)).tickFormat(d => d + '%')).call(a => a.select('.domain').remove());
-  g.selectAll('g.x').data([0]).join('g').attr('class', 'axis gridline x').attr('transform', `translate(0,${H - m.b})`)
-    .call(d3.axisBottom(x).ticks(7).tickSize(-(H - m.t - m.b)).tickFormat(d => d + '%')).call(a => a.select('.domain').remove());
-  g.selectAll('text.xl').data([0]).join('text').attr('class', 'xl axlab').attr('x', W - m.r).attr('y', H - 10).attr('text-anchor', 'end').text('Share of the airline’s flights that ran late →');
-  g.selectAll('text.yl').data([0]).join('text').attr('class', 'yl axlab').attr('transform', `translate(14,${m.t}) rotate(-90)`).attr('text-anchor', 'end').text('Share cancelled →');
-  g.selectAll('text.q1').data([0]).join('text').attr('class', 'q axlab').attr('x', m.l + 10).attr('y', y(80)).text('Cancelled rather than late');
-  g.selectAll('text.q2').data([0]).join('text').attr('class', 'q axlab').attr('x', W - m.r - 8).attr('y', y(1.2)).attr('text-anchor', 'end').text('Late rather than cancelled');
-  // trails: one airline across consecutive days in range
-  const byAir = d3.groups(rows, i => D.dims.airline[i]).map(([a, v]) => [a, v.sort((p, q) => D.day[p] - D.day[q])]);
-  const big = new Set(byAir.map(([a, v]) => [a, d3.sum(v, i => D.est[i])]).sort((p, q) => q[1] - p[1]).slice(0, 12).map(d => d[0]));
-  if (S.f.airline >= 0) big.add(S.f.airline);
-  const segs = [];
-  byAir.filter(([a]) => big.has(a)).forEach(([a, v]) => { for (let k = 1; k < v.length; k++) if (D.day[v[k]] - D.day[v[k - 1]] === 1) segs.push({ id: v[k - 1] + '>' + v[k], a: v[k - 1], b: v[k] }); });
-  g.selectAll('line.trail').data(segs, d => d.id).join('line').attr('class', 'trail')
-    .attr('x1', d => x(D.pd[d.a])).attr('y1', d => y(D.pc[d.a])).attr('x2', d => x(D.pd[d.b])).attr('y2', d => y(D.pc[d.b]))
-    .attr('stroke', d => colorOf(d.b)).attr('stroke-width', d => Math.max(0.8, r(D.est[d.b]) / 5));
-  const order = rows.slice().sort((a, b) => D.est[b] - D.est[a]);
-  g.selectAll('circle.mark').data(order, i => i).join(
-    en => en.append('circle').attr('class', 'mark').attr('cx', i => x(D.pd[i])).attr('cy', i => y(D.pc[i])).attr('r', 0).call(t => t.transition().duration(dur(500)).attr('r', i => r(D.est[i]))),
-    up => up.call(t => t.transition().duration(dur(400)).attr('cx', i => x(D.pd[i])).attr('cy', i => y(D.pc[i])).attr('r', i => r(D.est[i]))),
-    ex => ex.remove())
-    .attr('fill', colorOf).attr('fill-opacity', i => D.day[i] === S.d1 ? 0.9 : big.has(D.dims.airline[i]) ? 0.4 : 0.14)
-    .attr('stroke', S.theme === 'dark' ? 'rgba(11,15,21,.8)' : 'rgba(255,255,255,.9)').attr('stroke-width', 0.8)
-    .on('pointerenter', (e, i) => showTip(e, cardHtml(i))).on('pointermove', moveTip).on('pointerleave', hideTip)
-    .on('click', (e, i) => { e.stopPropagation(); pin(i); });
-  // label the largest airlines at their latest point
-  const latest = byAir.map(([a, v]) => v[v.length - 1]).sort((p, q) => D.est[q] - D.est[p]).slice(0, 6);
-  g.selectAll('text.lab').data(latest, i => D.dims.airline[i]).join('text').attr('class', 'lab')
-    .attr('x', i => x(D.pd[i]) + r(D.est[i]) + 4).attr('y', i => y(D.pc[i]) + 4).text(i => `${airName(i).replace(' Air Lines', '').replace(' Airlines', '')} · ${D.dayLabel[D.day[i]].slice(0, 3)}`);
-  g.selectAll('text.empty').data(rows.length ? [] : [0]).join('text').attr('class', 'empty').attr('x', W / 2).attr('y', H / 2).attr('text-anchor', 'middle').text('No airline in the record matches these filters');
-  $('heroNote').textContent = `Each circle is one airline on one day, sized by its flights. Faded circles are earlier days; lines follow the 12 largest airlines from day to day. ${S.d0 === S.d1 ? '' : 'Press play to watch the days unfold. '}Shares come rounded to whole per cent.`;
-}
-
 // ---------- DEPARTURES BOARD: split-flap rows for the chosen days ----------
 const REG_CODE = ['USA', 'CAN', 'LAT', 'EUR', 'ASP', 'MEA'];
 const FLAP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-let boardTimer = null, flapTimer = null, boardPage = 0, boardSig = '';
-function stopBoard() { clearInterval(boardTimer); clearInterval(flapTimer); boardTimer = flapTimer = null; }
-const up = t => String(t).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9%&·'\-\/ .]/g, '');
+let boardTimer = null, boardPage = 0, boardSig = '';
+const flapTimers = {};
+function flap(cells, key) {
+  clearInterval(flapTimers[key]);
+  if (reduced) return;
+  cells = cells.filter(c => c.dataset.c);
+  cells.forEach((c, k) => { c._n = 3 + (k % 7) + Math.floor(Math.random() * 4); c.classList.add('go'); });
+  flapTimers[key] = setInterval(() => {
+    let busy = 0;
+    cells.forEach(c => { if (c._n > 0) { busy++; c._n--; c.textContent = c._n ? FLAP[(Math.random() * FLAP.length) | 0] : c.dataset.c; if (!c._n) c.classList.remove('go'); } });
+    if (!busy) { clearInterval(flapTimers[key]); delete flapTimers[key]; }
+  }, 55);
+}
+function stopBoard() { clearInterval(boardTimer); boardTimer = null; }
+const up = t => String(t).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9%&·'\-\/ .,]/g, '');
 const padR = (t, n) => { t = up(t); return t.length > n ? t.slice(0, n - 1) + '.' : t.padEnd(n); };
 const padL = (t, n) => up(t).padStart(n).slice(-n);
 function boardRows() {
@@ -334,7 +235,7 @@ function boardRows() {
       if (S.f.region >= 0 && A.region[j] !== S.f.region) continue;
       const v = mc ? A.canc[j] : A.dl[j]; if (!v) continue;
       const nm = A.dict.name[A.name[j]], code = nm.slice(-4, -1);
-      rows.push({ day: A.day[j], name: nm.replace(/\s*\([A-Z]{3}\)$/, ''), code, reg: A.region[j], v, sh: mc ? A.pc[j] : A.pd[j], other: mc ? A.dl[j] : A.canc[j] });
+      rows.push({ j, day: A.day[j], name: nm.replace(/\s*\([A-Z]{3}\)$/, ''), code, reg: A.region[j], v, sh: mc ? A.pc[j] : A.pd[j], other: mc ? A.dl[j] : A.canc[j] });
     }
   }
   return rows.sort((a, b) => b.v - a.v || a.day - b.day);
@@ -343,6 +244,7 @@ function renderBoard() {
   const el = $('hero');
   d3.select(el).selectAll('svg').remove();
   const W = el.clientWidth, H = el.clientHeight, air = S.board === 'air', mc = S.measure === 'canc';
+  el.setAttribute('aria-label', `Departures board: ${air ? 'airlines' : S.board === 'dep' ? 'departing airports' : 'arriving airports'} by ${mc ? 'cancelled' : 'delayed'} flights, ${dayRange()}.`);
   const status = mc ? 'CANCELLED' : 'DELAYED';
   const narrow = W < 900;
   // columns: [header, width in chars, align, value]
@@ -376,40 +278,31 @@ function renderBoard() {
   $('bClock').textContent = dayRange();
   $('bNote').textContent = air ? 'One row per airline per day, most first. Hover to pause.' : 'One row per airport per day, most first. Airline filters don’t apply. Hover to pause.';
   const pagesNow = () => Math.max(1, Math.ceil(boardRows().length / per));
-  function cellsHtml(txt, n, al, cls) {
-    const t = al === 'r' ? padL(txt, n) : padR(txt, n);
-    return [...t].map(c => `<i class="f${cls ? ' ' + cls : ''}" data-c="${c === ' ' ? '' : c}">${c === ' ' ? '' : c}</i>`).join('');
+  function cellsHtml(txt, n, al, cls, color) {
+    const t = al === 'r' ? padL(txt, n) : padR(txt, n), st = color ? ` style="color:${color}"` : '';
+    return [...t].map(c => `<i class="f${cls ? ' ' + cls : ''}"${st} data-c="${c === ' ' ? '' : c}">${c === ' ' ? '' : c}</i>`).join('');
   }
   function drawPage(flip) {
     const list = boardRows(), slice = list.slice(boardPage * per, boardPage * per + per);
     const head = `<div class="brow bh" role="row">${cols.map(c => `<span class="bc" role="columnheader" style="width:calc(${c[1]} * var(--cw))">${c[0]}</span>`).join('')}</div>`;
-    const body = slice.map((r, k) => `<div class="brow${r.i != null ? ' clk' : ''}" role="row" data-k="${k}">${cols.map((c, ci) => `<span class="bc" role="cell" style="width:calc(${c[1]} * var(--cw))">${cellsHtml(c[3](r), c[1], c[2], c[0] === 'STATUS' ? 'st' : c[0] === 'FLIGHTS' ? 'num' : '')}</span>`).join('')}</div>`).join('');
+    const body = slice.map((r, k) => `<div class="brow${r.i != null ? ' clk' : ''}" role="row" data-k="${k}">${cols.map((c, ci) => `<span class="bc" role="cell" style="width:calc(${c[1]} * var(--cw))">${cellsHtml(c[3](r), c[1], c[2], c[0] === 'STATUS' ? 'st' : c[0] === 'FLIGHTS' ? 'num' : '', c[0] === 'AIRLINE' ? boardShade(r.i) : null)}</span>`).join('')}</div>`).join('');
     const empty = list.length ? '' : `<div class="bempty">${air ? 'No airline in the record matches these filters' : 'No airport in the record matches these filters'}</div>`;
     $('bRows').innerHTML = head + body + empty;
     $('bPage').textContent = list.length ? `Page ${boardPage + 1} of ${Math.max(1, Math.ceil(list.length / per))} · ${fmt(list.length)} rows` : '';
     d3.select('#bRows').selectAll('div.brow:not(.bh)').each(function () {
       const r = slice[+this.dataset.k]; if (!r) return;
       const row = d3.select(this);
-      row.on('pointerenter', e => showTip(e, r.i != null ? cardHtml(r.i) : `<div class="tt">${r.name} (${r.code})</div><div class="meta">${D.dayLabel[r.day]} · ${S.board === 'dep' ? 'departing' : 'arriving'}</div><table><tr><td>Flights ${mc ? 'cancelled' : 'delayed'}</td><td class="n">${fmt(r.v)}</td><td class="n">${r.sh}%</td></tr><tr><td>Flights ${mc ? 'delayed' : 'cancelled'}</td><td class="n">${fmt(r.other)}</td><td></td></tr></table>`))
+      row.on('pointerenter', e => showTip(e, r.i != null ? cardHtml(r.i) : apTip(r.j)))
         .on('pointermove', moveTip).on('pointerleave', hideTip);
       if (r.i != null) { row.datum(r.i).classed('mark', true).on('click', e => { e.stopPropagation(); pin(r.i); }); }
     });
     highlight(storyHL);
     if (flip && !reduced) flipAll();
   }
-  function flipAll() {
-    clearInterval(flapTimer);
-    const cells = [...document.querySelectorAll('#bRows .brow:not(.bh) i.f')].filter(c => c.dataset.c);
-    cells.forEach((c, k) => { c._n = 3 + (k % 7) + Math.floor(Math.random() * 4); c.classList.add('go'); });
-    flapTimer = setInterval(() => {
-      let busy = 0;
-      cells.forEach(c => { if (c._n > 0) { busy++; c._n--; c.textContent = c._n ? FLAP[(Math.random() * FLAP.length) | 0] : c.dataset.c; if (!c._n) c.classList.remove('go'); } });
-      if (!busy) { clearInterval(flapTimer); flapTimer = null; }
-    }, 55);
-  }
+  function flipAll() { flap([...document.querySelectorAll('#bRows .brow:not(.bh) i.f')], 'board'); }
   function restartBoard() {
     clearInterval(boardTimer); boardTimer = null;
-    if (pagesNow() > 1 && !reduced) boardTimer = setInterval(() => { boardPage = (boardPage + 1) % pagesNow(); drawPage(true); }, 7000);
+    if (pagesNow() > 1 && !reduced && !story) boardTimer = setInterval(() => { boardPage = (boardPage + 1) % pagesNow(); drawPage(true); }, 7000);
   }
   drawPage(true); restartBoard();
   $('heroNote').textContent = `Each row is one ${air ? 'airline' : 'airport'} on one day, with how many of its flights were ${mc ? 'cancelled' : 'delayed'} and what share of its flights that was. Pages turn every few seconds; hover to hold one.`;
@@ -420,7 +313,44 @@ function cardHtml(i) {
   return `<div class="tt">${airName(i)}</div><div class="meta">${D.dayLabel[D.day[i]]} · ${cat('region')} · ${cat('type')}</div><table>
     <tr><td>Flights cancelled</td><td class="n">${fmt(D.canc[i])}</td><td class="n">${D.pc[i]}%</td></tr>
     <tr><td>Flights delayed</td><td class="n">${fmt(D.dl[i])}</td><td class="n">${D.pd[i]}%</td></tr>
-    <tr><td>Flights that day, about</td><td class="n">${fmt(D.est[i])}</td><td></td></tr></table>`;
+    <tr><td>Flights that day, about</td><td class="n">${fmt(D.est[i])}</td><td></td></tr></table>`
+    + miniSplit(D.canc[i], D.dl[i], D.est[i], 'Its flights that day')
+    + miniBars(d3.range(NDAY).map(d => { const k = (D.airDay[D.dims.airline[i]] || [])[d]; return k == null ? null : D[M().col][k]; }), D.day[i],
+      `${M().label} flights, day by day`);
+}
+function apTip(j) {
+  const A = D.ap, nm = A.dict.name[A.name[j]], kind = A.kind[j], days = D.apDay[kind][A.name[j]] || [], other = D.apDay[1 - kind][A.name[j]] || [];
+  const mc = S.measure === 'canc', col = mc ? 'canc' : 'dl';
+  return `<div class="tt">${nm}</div><div class="meta">${D.dayLabel[A.day[j]]} · ${kind ? 'arriving' : 'departing'} · ${D.dict.region[A.region[j]]}</div><table>
+    <tr><td>Flights cancelled</td><td class="n">${fmt(A.canc[j])}</td><td class="n">${A.pc[j]}%</td></tr>
+    <tr><td>Flights delayed</td><td class="n">${fmt(A.dl[j])}</td><td class="n">${A.pd[j]}%</td></tr></table>`
+    + miniSplit(A.canc[j], A.dl[j], A.pc[j] ? A.canc[j] / (A.pc[j] / 100) : A.pd[j] ? A.dl[j] / (A.pd[j] / 100) : A.canc[j] + A.dl[j], 'Its flights that day')
+    + miniBars(d3.range(NDAY).map(d => days[d] == null ? null : A[col][days[d]]), A.day[j], `${mc ? 'Cancelled' : 'Delayed'}, ${kind ? 'arriving' : 'departing'} (bars) and ${kind ? 'departing' : 'arriving'} (outline)`,
+      d3.range(NDAY).map(d => other[d] == null ? null : A[col][other[d]]));
+}
+
+// ---------- tooltip mini charts ----------
+function miniBars(vals, cur, title, ghost) {
+  const W = 220, H = 58, bw = 38, gap = (W - bw * NDAY) / (NDAY - 1), mx = d3.max([...vals, ...(ghost || [])], v => v || 0) || 1, y = v => (v / mx) * (H - 16);
+  let g = '';
+  d3.range(NDAY).forEach(k => {
+    const x = k * (bw + gap), v = vals[k], on = k === cur || (cur == null && k >= S.d0 && k <= S.d1);
+    if (ghost && ghost[k] != null) g += `<rect x="${x + 0.5}" y="${H - y(ghost[k])}" width="${bw - 1}" height="${y(ghost[k])}" rx="2" style="fill:none;stroke:var(--text-3)" stroke-dasharray="2 2"/>`;
+    if (v == null) g += `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle" style="fill:var(--text-3)">–</text>`;
+    else g += `<rect x="${x + 6}" y="${H - y(v)}" width="${bw - 12}" height="${Math.max(1, y(v))}" rx="2" style="fill:${on ? 'var(--accent)' : 'var(--text-3)'};opacity:${on ? 1 : 0.55}"/><text x="${x + bw / 2}" y="${H - y(v) - 3}" text-anchor="middle" style="fill:var(--text)">${v >= 10000 ? d3.format('.3~s')(v) : fmt(v)}</text>`;
+    g += `<text x="${x + bw / 2}" y="${H + 12}" text-anchor="middle" style="fill:${on ? 'var(--text)' : 'var(--text-3)'}">${D.dayLabel[k].slice(0, 3)}</text>`;
+  });
+  return `<div class="mt">${title}</div><svg class="mini" width="${W}" height="${H + 16}" viewBox="0 0 ${W} ${H + 16}">${g}</svg>`;
+}
+function miniSplit(c, d, total, title) {
+  total = Math.max(total, c + d) || 1;
+  const parts = [[c, 'Cancelled', 'var(--accent)'], [d, 'Late', 'color-mix(in srgb, var(--accent) 45%, transparent)'], [total - c - d, 'On time', 'var(--line)']];
+  return `<div class="mt">${title}</div><div class="split">${parts.map(([v, , col]) => `<span style="width:${(v / total * 100).toFixed(1)}%;background:${col}"></span>`).join('')}</div>
+    <div class="splitl">${parts.map(([v, l, col]) => `<span><i style="background:${col}"></i>${l} ${Math.round(v / total * 100)}%</span>`).join('')}</div>`;
+}
+function miniList(rows, title) {
+  const mx = d3.max(rows, r => r[1]) || 1;
+  return `<div class="mt">${title}</div>${rows.map(([l, v]) => `<div class="ml"><span class="mll">${l}</span><span class="mlb"><i style="width:${(v / mx * 100).toFixed(1)}%"></i></span><span class="mlv">${fmt(v)}</span></div>`).join('')}`;
 }
 function pin(i) { pinned = i; showCard(i); }
 function showCard(i) { const c = $('card'); c.innerHTML = cardHtml(i) + '<button class="linkbtn x" type="button" aria-label="Close">✕</button>'; c.hidden = false; c.querySelector('.x').onclick = unpin; }
@@ -454,6 +384,14 @@ function renderDock() {
   const bg = svg.selectAll('g.brush').data([0]).join('g').attr('class', 'brush').call(brush);
   bg.call(brush.move, [x(S.d0) - 2, x(S.d1) + x.bandwidth() + 2]);
   bg.on('dblclick', () => { S.d0 = 0; S.d1 = NDAY - 1; update(); });
+  bg.on('pointermove.tip', e => {
+    const k = toDay(d3.pointer(e, svg.node())[0]), t = D.totals;
+    const top = []; scan('day', i => { if (D.day[i] === k) top.push(i); });
+    top.sort((a, b) => val(b) - val(a));
+    showTip(e, `<div class="tt">${D.dayLabel[k]}</div><div class="meta">Worldwide: ${fmt(t.canc[k])} cancelled · ${fmt(t.delays[k])} late</div>`
+      + miniSplit(t.cancUS[k], 0, t.canc[k], 'Cancellations in, into or out of the US').replace('>Late 0%<', '>Elsewhere ' + Math.round((1 - t.cancUS[k] / t.canc[k]) * 100) + '%<').replace(/Cancelled (\d+%)/, 'US $1').replace(/<span><i[^>]*><\/i>On time \d+%<\/span>/, '')
+      + (top.length ? miniList(top.slice(0, 5).map(i => [airName(i), val(i)]), `Most ${M().noun} that day`) : '') + '<div class="meta">Click to show this day, drag for several.</div>');
+  }).on('pointerleave.tip', hideTip);
   $('yearText').textContent = dayRange();
 }
 
@@ -472,7 +410,7 @@ function renderAgg() {
     d3.range(NDAY).forEach(d => {
       const on = d >= S.d0 && d <= S.d1, us = t[ku][d], all = t[k][d];
       const b = g.append('g').attr('opacity', on ? 1 : 0.35).style('cursor', 'pointer').on('click', () => { S.d0 = S.d1 = d; update(); })
-        .on('pointerenter', e => showTip(e, `<div class="tt">${D.dayLabel[d]} · ${title.toLowerCase()}</div><table><tr><td>US flights</td><td class="n">${fmt(us)}</td></tr><tr><td>Elsewhere</td><td class="n">${fmt(all - us)}</td></tr><tr><td>All</td><td class="n">${fmt(all)}</td></tr></table>`))
+        .on('pointerenter', e => showTip(e, `<div class="tt">${D.dayLabel[d]} · ${title.toLowerCase()}</div><table><tr><td>US flights</td><td class="n">${fmt(us)}</td></tr><tr><td>Elsewhere</td><td class="n">${fmt(all - us)}</td></tr><tr><td>All</td><td class="n">${fmt(all)}</td></tr></table><div class="mt">US share</div><div class="split"><span style="width:${(us / all * 100).toFixed(1)}%;background:var(--accent)"></span></div><div class="splitl"><span>${Math.round(us / all * 100)}% US flights</span></div>`))
         .on('pointermove', moveTip).on('pointerleave', hideTip);
       b.append('rect').attr('x', x(d)).attr('width', x.bandwidth()).attr('y', y(all)).attr('height', y(us) - y(all)).attr('fill', p[3]).attr('rx', 2);
       b.append('rect').attr('x', x(d)).attr('width', x.bandwidth()).attr('y', y(us)).attr('height', y(0) - y(us)).attr('fill', p[0]).attr('rx', 2);
@@ -503,7 +441,12 @@ function renderBy() {
   svg.append('text').attr('x', lw + half + 30).attr('y', 11).attr('class', 'bold').text(M().share);
   rows.forEach((k, r) => {
     const g = svg.append('g').attr('transform', `translate(0,${22 + r * rh})`).style('cursor', 'pointer').attr('opacity', S.f.airline >= 0 && S.f.airline !== k ? 0.4 : 1)
-      .on('click', () => { S.f.airline = S.f.airline === k ? -1 : k; update(); });
+      .on('click', () => { S.f.airline = S.f.airline === k ? -1 : k; update(); })
+      .on('pointerenter', e => { const dd = D.airDay[k] || []; showTip(e, `<div class="tt">${D.dict.airline[k]}</div><div class="meta">${D.dict.region[AIRCAT.region[k]]} · ${D.dict.type[AIRCAT.type[k]]}</div>`
+        + miniBars(d3.range(NDAY).map(d => dd[d] == null ? null : D[M().col][dd[d]]), null, `${M().label} flights (bars) and delayed (outline)`.replace(S.measure === 'dl' ? 'delayed (outline)' : '@', S.measure === 'dl' ? 'cancelled (outline)' : '@'),
+          d3.range(NDAY).map(d => dd[d] == null ? null : (S.measure === 'canc' ? D.dl : D.canc)[dd[d]]))
+        + `<div class="meta">A dash: not among that day's 100 most-cancelled airlines. Click to filter.</div>`); })
+      .on('pointermove', moveTip).on('pointerleave', hideTip);
     const nm = D.dict.airline[k];
     g.append('text').attr('y', rh / 2 + 4).text(nm.length > lw / 6.4 ? nm.slice(0, Math.floor(lw / 6.4) - 1) + '…' : nm);
     g.append('rect').attr('x', lw).attr('y', 5).attr('height', rh - 10).attr('rx', 4).attr('width', Math.max(1, a(ev.get(k)))).attr('fill', colorOfAirline(k));
@@ -570,7 +513,9 @@ function renderAirports() {
   svg.append('text').attr('x', lw).attr('y', 11).attr('class', 'bold').text(M().label + ' flights');
   svg.append('text').attr('x', lw + half + 30).attr('y', 11).attr('class', 'bold').text(other);
   rows.forEach((k, r) => {
-    const g = svg.append('g').attr('transform', `translate(0,${22 + r * rh})`);
+    const g = svg.append('g').attr('transform', `translate(0,${22 + r * rh})`)
+      .on('pointerenter', e => { const dd = D.apDay[S.ap][k] || [], j = dd.filter(x => x != null).pop(); if (j != null) showTip(e, apTip(j)); })
+      .on('pointermove', moveTip).on('pointerleave', hideTip);
     const nm = A.dict.name[k], mx = Math.floor(lw / 6.2);
     g.append('text').attr('y', rh / 2 + 4).text(nm.length > mx ? nm.slice(0, mx - 7) + '… ' + nm.slice(-5) : nm).append('title').text(nm);
     const c = shade('region', reg.get(k));
@@ -592,19 +537,20 @@ function buildScenes() {
   const big = fri.filter(i => D.dims.region[i] === 0 && D.dims.type[i] !== 2).slice(0, 4);
   const sat = d3.range(D.n).filter(i => D.day[i] === 3 && us(i)).sort((a, b) => D.dl[b] - D.dl[a])[0];
   const last = NDAY - 1;
+  const B = (d0, d1, measure = 'canc') => ({ d0, d1, measure, board: 'air' });
   return [
     { title: 'An ordinary Wednesday', body: `On Wednesday 11 November, <b>${fmt(t.canc[0])}</b> flights were cancelled around the world and <b>${fmt(t.delays[0])}</b> ran late. Only ${fmt(t.cancUS[0])} of the cancellations touched the US.`,
-      state: { d0: 0, d1: last, layout: 'wall', measure: 'canc' }, hl: i => D.day[i] === 0 },
+      state: B(0, 0), hl: null },
     { title: 'Friday the 13th', body: `A fault in air traffic control equipment led the FAA to stop every US departure for more than four hours, the longest nationwide ground stop in 25 years. <b>${fmt(t.canc[G])}</b> flights were cancelled worldwide, ${(t.canc[G] / t.canc[G - 1]).toFixed(1)}× Thursday, and <b>${pct(t.cancUS[G] / t.canc[G] * 100)}</b> of them were US flights.`,
-      state: { d0: 0, d1: last, layout: 'wall', measure: 'canc' }, hl: i => D.day[i] === G },
+      state: B(G, G), hl: null },
     { title: 'Who stayed on the ground', body: `${top3.map(i => `<b>${airName(i)}</b> ${fmt(D.canc[i])}`).join(', ')}. American cancelled about <b>${D.pc[top3[0]]}%</b> of its flights that day: every one a plane of people who didn’t leave.`,
-      state: { d0: G, d1: G, layout: 'wall', measure: 'canc' }, hl: i => us(i) },
+      state: B(G, G), hl: i => top3.includes(i) },
     { title: 'The smaller planes behind them', body: `Regional and commuter airlines, many flying short routes for the big brands, cancelled <b>${fmt(reg)}</b> flights on Friday: <b>${pct(reg / friList * 100)}</b> of all listed cancellations. Their travellers often had the fewest other ways home.`,
-      state: { d0: G, d1: G, layout: 'wall', measure: 'canc' }, hl: i => D.dims.type[i] === 2 },
-    { title: 'Saturday: late, not cancelled', body: `Cancellations fell to ${fmt(t.canc[3])}, but <b>${fmt(t.delays[3])}</b> flights ran late worldwide, the most of the four days, as planes and crews were still out of place. <b>${airName(sat)}</b> ran ${D.pd[sat]}% of its Saturday flights late. Watch the big US airlines move right.`,
-      state: { d0: 0, d1: last, layout: 'scatter' }, hl: i => big.some(j => D.dims.airline[j] === D.dims.airline[i]) },
-    { title: 'Now explore', body: 'Pick a day in the dock, an airline or a region above, switch to “Late or cancelled”, or press play to watch the four days unfold.',
-      state: { d0: 0, d1: last, layout: 'wall', measure: 'canc' }, hl: null }
+      state: B(G, G), hl: i => D.dims.type[i] === 2 },
+    { title: 'Saturday: late, not cancelled', body: `Cancellations fell to ${fmt(t.canc[3])}, but <b>${fmt(t.delays[3])}</b> flights ran late worldwide, the most of the four days, as planes and crews were still out of place. <b>${airName(sat)}</b> ran ${D.pd[sat]}% of its Saturday flights late.`,
+      state: B(3, 3, 'dl'), hl: i => big.some(j => D.dims.airline[j] === D.dims.airline[i]) },
+    { title: 'Now explore', body: 'Pick days in the dock, an airline or a region above, switch the board to airports, or press play. Hover any row or bar for its day-by-day picture.',
+      state: B(0, last), hl: null }
   ];
 }
 function startStory() { if (playing) togglePlay(); SCENES = buildScenes(); story = { k: 0 }; $('storyBtn').setAttribute('aria-pressed', 'true'); showScene(); }
@@ -618,7 +564,7 @@ function showScene() {
   $('sNext').onclick = () => { if (story.k < SCENES.length - 1) { story.k++; showScene(); } else endStory(); };
   $('sSkip').onclick = endStory;
 }
-function endStory() { story = null; storyHL = null; $('story').classList.remove('on'); $('storyBtn').setAttribute('aria-pressed', 'false'); $('storyLabel').textContent = 'Watch the story'; Object.assign(S, { d0: 0, d1: NDAY - 1 }); update(); }
+function endStory() { story = null; storyHL = null; $('story').classList.remove('on'); $('storyBtn').setAttribute('aria-pressed', 'false'); $('storyLabel').textContent = 'Watch the story'; Object.assign(S, { d0: 0, d1: NDAY - 1, measure: 'canc' }); update(); }
 function togglePlay() {
   if (playing) { clearInterval(playing); playing = null; $('play').textContent = '▶'; writeUrl(); return; }
   if (story) endStory();
@@ -658,7 +604,6 @@ function readUrl() {
   }
   CONFIG.dims.forEach(d => { const v = p.get(d.key); if (v != null) { const k = D.dict[d.key].findIndex(x => x.toLowerCase() === v.toLowerCase()); if (k >= 0) S.f[d.key] = k; } });
   if (CONFIG.dims.some(d => d.key === p.get('color'))) S.colorBy = p.get('color');
-  if (['wall', 'scatter', 'board'].includes(p.get('layout'))) S.layout = p.get('layout');
   if (['canc', 'dl'].includes(p.get('measure'))) S.measure = p.get('measure');
   if (p.get('airports') === 'arriving') S.ap = 1;
   if (['air', 'dep', 'arr'].includes(p.get('board'))) S.board = p.get('board');
@@ -674,7 +619,6 @@ function writeUrl() {
   if (S.d0 !== 0 || S.d1 !== NDAY - 1) p.set('days', S.d0 === S.d1 ? dom(S.d0) : `${dom(S.d0)}-${dom(S.d1)}`);
   CONFIG.dims.forEach(d => { if (S.f[d.key] >= 0) p.set(d.key, D.dict[d.key][S.f[d.key]]); });
   if (S.colorBy !== CONFIG.defaultColor) p.set('color', S.colorBy);
-  if (S.layout !== 'wall') p.set('layout', S.layout);
   if (S.measure !== 'canc') p.set('measure', S.measure);
   if (S.ap) p.set('airports', 'arriving');
   if (S.board !== 'air') p.set('board', S.board);

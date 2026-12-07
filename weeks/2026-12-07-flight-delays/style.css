@@ -177,3 +177,37 @@ html.hero-only .kpi { padding: 5px 12px; } html.hero-only .kpi .v { font-size: 1
 .bnote { margin-left: auto; color: #6b7788; }
 .brow.dim { opacity: .2; }
 @media (prefers-reduced-motion: reduce) { .board i.f.st { animation: none; } }
+
+/* ---- v3: board-only dashboard ---- */
+/* uniform KPI cards, styled as small split-flap screens */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: min(100%, 680px); }
+.kpi { min-width: 0; padding: 10px 12px 8px; border-radius: 10px; background: linear-gradient(#0a0d12, #07090c); border: 1px solid #1f2733; box-shadow: inset 0 0 0 3px #10151c; }
+.kpi .v { display: flex; justify-content: flex-end; gap: 2px; font: 700 18px/1 ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+.kpi .v i.f { flex: 1 1 0; max-width: 22px; height: 28px; display: inline-flex; align-items: center; justify-content: center; font-style: normal; color: var(--board-num);
+  border-radius: 2px; background: linear-gradient(#1b212a 0 49%, #10141a 49% 51%, #181e26 51%); }
+.kpi .v i.f.go { color: #9aa6b6; }
+.kpi .l { margin-top: 6px; color: #9aa6b6; font-size: 11px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.hero-only .kpi { padding: 6px 10px; } html.hero-only .kpi .v i.f { height: 22px; } html.hero-only .kpi .v { font-size: 15px; }
+@media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* story as a banner above the board, so it never covers the rows it talks about */
+.story { position: static; display: none; width: auto; margin: 8px 14px 6px; padding: 12px 16px; }
+.story.on { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; align-items: center; }
+.story .step { grid-column: 1; } .story h3 { grid-column: 1; margin: 0; font-size: 17px; } .story p { grid-column: 1; margin: 0; font-size: 13.5px; }
+.story .nav { grid-column: 2; grid-row: 1 / span 3; gap: 8px; }
+.story .bars { grid-column: 1 / -1; margin-top: 6px; }
+@media (max-width: 720px) { .story.on { grid-template-columns: 1fr; } .story .nav { grid-column: 1; grid-row: auto; } }
+
+/* tooltip mini charts */
+.tip { max-width: 270px; }
+.tip .mt, .card .mt { margin: 8px 0 3px; color: var(--text-2); font-size: 11px; font-weight: 600; }
+.tip svg.mini, .card svg.mini { display: block; overflow: visible; } .tip svg.mini text, .card svg.mini text { font-size: 10px; }
+.split { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--line); }
+.split span { display: block; height: 100%; }
+.splitl { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 3px; font-size: 10.5px; color: var(--text-2); }
+.splitl i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.ml { display: grid; grid-template-columns: 96px 1fr 44px; gap: 6px; align-items: center; font-size: 11px; margin: 2px 0; }
+.mll { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
+.mlb { height: 7px; background: var(--line); border-radius: 4px; overflow: hidden; } .mlb i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.mlv { text-align: right; font-variant-numeric: tabular-nums; }
+.tip .meta { font-size: 11px; margin-top: 2px; }

@@ -19,22 +19,20 @@ https://neha221.github.io/tableaumakeovermonday/weeks/2026-12-07-flight-delays/?
 | Parameter | What it does |
 |---|---|
 | `story=0` | Skips the intro story. Leave it out if you want the story to play when the overlay opens. |
-| `view=hero` | Shows only the KPIs, filters, the main chart and the day dock. The hero grows to fill the panel height. Best for overlays. |
+| `view=hero` | Shows only the KPIs, filters, the departures board and the day dock. The hero grows to fill the panel height. Best for overlays. |
 | `theme=light` | Light theme (the default is dark). |
 | `bg=transparent` | Removes the page background. See the note in step 5. |
 | `hue=250&chroma=40` | Overrides the week's single hue (for previews or matching a dashboard). |
-| `layout=scatter` | Opens on "Late or cancelled" (share delayed vs share cancelled) instead of "The wall". |
-| `layout=board` | Opens the split-flap **Departures board**: one row per airline (or airport) per day for the chosen days, pages turning every few seconds. |
 | `board=dep` / `board=arr` | Board lists departing or arriving airports instead of airlines. |
-| `measure=dl` | The wall counts delayed flights instead of cancelled ones. |
-| `color=region` | Colours by home region instead of airline type (`color=type`, the default). |
-| `days=13` / `days=13-14` / `days=fri` | Day or day range, by day of the month (11–14) or weekday. One day on the wall shows that day's airlines. |
+| `measure=dl` | The board lists delayed flights instead of cancelled ones. |
+| `color=region` | Shades airline names (and the charts) by home region instead of airline type (`color=type`, the default). |
+| `days=13` / `days=13-14` / `days=fri` | Day or day range, by day of the month (11–14) or weekday.  |
 | `region=United States` | Home region: `United States`, `Canada`, `Latin America & Caribbean`, `Europe`, `Asia & Pacific`, `Middle East, Africa & other`. |
 | `type=Regional & commuter` | Airline type: `Network airline`, `Low-cost airline`, `Regional & commuter`. |
 | `airline=Southwest` | Airline, spelled as in the data (`American Airlines`, `Delta Air Lines`, `United`, `SkyWest`, …). |
 | `airports=arriving` | The airport chart lists arriving instead of departing flights (full page only). |
 
-Any filter, day or layout in the URL also skips the story automatically.
+Any filter, day, board or measure in the URL also skips the story automatically.
 
 ## 2. Add the floating Web Page object
 
@@ -65,7 +63,7 @@ Any filter, day or layout in the URL also skips the story automatically.
 
 - **Web Page objects must be allowed:** in Desktop, *Help ▸ Settings and Performance ▸ Set Dashboard Web View Security* → **Enable Web View** and **Enable JavaScript**. On Cloud or Server the site admin must allow web objects.
 - **Transparent background** is respected in web viewers (Cloud, Server, Public) but often not in Desktop. If it doesn't show through, set the object's Background to match your dashboard instead.
-- **Interactions** (hover a plane, click to pin, click a day's name to see its airlines, drag or click days in the dock, play) all work in the object. Esc closes a pinned card or returns to all days once the overlay has focus.
+- **Interactions** (hover a row for its day-by-day chart, click to pin, page the board, drag or click days in the dock, play) all work in the object. Esc closes a pinned card or returns to all days once the overlay has focus.
 - **CSV download** may be blocked inside Desktop's embedded browser.
 - **Size:** one 35 KB JSON file, so the overlay appears almost instantly.
 - **Updating:** pushes to `main` update the overlay; GitHub Pages caches for about 10 minutes, so refresh if nothing changed.

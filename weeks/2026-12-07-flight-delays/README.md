@@ -4,9 +4,9 @@ FlightAware delays and cancellations for 11–14 November 2026, the days around 
 
 Live: https://neha221.github.io/tableaumakeovermonday/weeks/2026-12-07-flight-delays/
 
-- **The wall** (default): four day columns of plane marks, each plane a fixed number of flights (10 cancelled flights with no filters). Click a day's name to see that day's airlines side by side.
-- **Late or cancelled**: each airline-day placed by share of flights delayed vs share cancelled, sized by flights; lines follow the largest airlines from day to day.
-- **Departures board**: a split-flap airport screen listing each airline (or departing/arriving airport) per day for the chosen days, most cancelled first; pages turn on their own and pause on hover.
+- **Departures board** (the only main view): a split-flap airport screen listing each airline, or each departing/arriving airport, per day for the chosen days, most first. Pages turn on their own and pause on hover; airline names are shaded by type or region.
+- KPI cards are uniform split-flap tiles that flip when the numbers change.
+- Tooltips carry small charts: the day-by-day bars for an airline or airport, its flights split into cancelled / late / on time, and for each day in the dock the US share and the five airlines with the most.
 - One dock: story (6 scenes), play, and a day brush.
 - Supporting charts: worldwide totals by day (US vs elsewhere), hardest-hit airlines, share cancelled for the largest airlines by day, and the busiest airports (departing / arriving).
 - Colour: one hue (`CONFIG.hue` in `app.js`), categories as lightness steps of it.
