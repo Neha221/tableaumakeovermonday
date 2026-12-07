@@ -271,8 +271,15 @@ function renderTape() {
   const item = i => { const d = py != null && at(i, py) != null ? cur(i) - at(i, py) : null;
     return `<span style="color:${led(cur(i))}"><b>${D.iso3[i]}</b> ${cur(i)} ${d == null ? '' : d > 0 ? `<em class="up">▲${d}</em>` : d < 0 ? `<em class="dn">▼${-d}</em>` : '<em class="flat">■0</em>'}</span>`; };
   const html = `<span class="tlab">CPI ${S.y1}${py ? ` · vs ${py}` : ''}</span>` + l.map(item).join('');
-  $('tape').innerHTML = html + html;
-  $('tape').style.animationDuration = Math.max(40, l.length * 0.9) + 's';
+  // two identical segments, each ending in the same gap, so sliding by exactly one segment (-50%) loops with no seam
+  const tp = $('tape'), anim = tp.getAnimations ? tp.getAnimations()[0] : null;
+  const frac = anim && anim.effect ? (anim.currentTime || 0) / anim.effect.getTiming().duration % 1 : 0;
+  tp.innerHTML = `<div class="tseg">${html}</div><div class="tseg">${html}</div>`;
+  // constant speed (about 70 px a second) whatever the number of countries, and keep the current position
+  const w = tp.firstElementChild.offsetWidth || 4000, dur = Math.max(20, w / 70);
+  tp.style.animationDuration = dur + 's';
+  const a2 = tp.getAnimations ? tp.getAnimations()[0] : null;
+  if (a2) a2.currentTime = frac * dur * 1000;
 }
 function quoteSeries(i) {
   if (i >= 0) return { sym: D.iso3[i], name: D.name[i], sub: regionName(D.region[i]), v: YEARS.map(y => at(i, y)), se: D.sehist ? D.sehist[i] : YEARS.map(() => null), i };

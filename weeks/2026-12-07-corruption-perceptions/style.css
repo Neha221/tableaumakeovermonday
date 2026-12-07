@@ -162,7 +162,6 @@ html.hero-only .stage.storying .hero { height: max(260px, calc(100vh - 420px)); 
 .tape { display: inline-flex; gap: 26px; white-space: nowrap; padding: 0 12px; height: 100%; align-items: center; animation: tape 120s linear infinite; font-size: 12.5px; }
 .tape span { text-shadow: 0 0 6px currentColor; } .tape b { font-weight: 800; }
 .tape em { font-style: normal; margin-left: 2px; } .tape .tlab { color: #fff; font-weight: 800; letter-spacing: .08em; }
-.tick:hover .tape { animation-play-state: paused; }
 @keyframes tape { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .up { color: var(--g-up); } .dn { color: var(--g-dn); } .flat { color: var(--text-3); }
 
@@ -252,3 +251,10 @@ html.hero-only .qstats, .xquote.compact .qstats { grid-template-columns: repeat(
 html.hero-only .qstats b, .xquote.compact .qstats b { font-size: 12.5px; } html.hero-only .qstats small, .xquote.compact .qstats small { font-size: 9px; letter-spacing: .02em; }
 html.hero-only .qprice, .xquote.compact .qprice { font-size: 38px; } html.hero-only .qsym, .xquote.compact .qsym { font-size: 20px; }
 html.hero-only .qline, .xquote.compact .qline { margin: 2px 0 4px; }
+/* v3: dock and its explainer sit directly under the story banner, above the board */
+.dock { margin: 10px 14px 0; }
+.note { padding: 6px 14px 0; }
+.hero { padding-bottom: 14px; }
+html.hero-only .hero { height: max(300px, calc(100vh - 330px)); }
+.tape { gap: 0; padding: 0; will-change: transform; }
+.tseg { display: inline-flex; gap: 26px; padding-right: 26px; flex: none; align-items: center; height: 100%; }
