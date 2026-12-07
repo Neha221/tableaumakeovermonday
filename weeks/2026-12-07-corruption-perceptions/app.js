@@ -16,7 +16,7 @@ const CONFIG = {
   subtitle: 'How clean does each country\'s public sector look to experts and business people? 180 countries trade on one board, scored from 0 (highly corrupt) to 100 (very clean), with eight years of history behind every quote.',
   data: 'data/cpi.json',
   // ONE hue for the whole app (SKILLS.md §3): terminal green, the phosphor of a trading screen. Preview others with ?hue=NNN&chroma=NN.
-  hue: { name: 'Terminal green', h: 148, c: 44 },
+  hue: { name: 'Chalk green', h: 148, c: 30 },
   regionCodes: ['weeu', 'ame', 'ap', 'mena', 'eca', 'ssa'],
   bands: [ // score grades (this app's own shorthand, styled like ratings), highest first (= the brightest shade)
     { min: 80, grade: 'AAA', name: 'AAA', range: '80–100' },
@@ -202,7 +202,7 @@ const TABS = [
 ];
 const tabOf = () => TABS.find(t => t.k === S.tab) || TABS[0];
 const isMove = () => tabOf().chg;
-const LED_L = [93, 84, 75, 67, 60, 53]; // board text on the dark screen: every grade stays readable (≥ 4.5:1)
+const LED_L = [96, 89, 82, 75, 68, 62]; // board text on the dark screen: every grade stays readable (≥ 4.5:1)
 const led = (s, l0 = 0) => s == null ? '#4a5a50' : LED_L.map((l, i) => hclHex(HUE.h, HUE.c * (i === 0 ? 0.75 : 1), l + l0))[Math.max(0, bandOf(s))];
 const G = l => hclHex(HUE.h, HUE.c, l);
 let page = 0, pageTimer = null, boardHover = false, hoverQuote = -1, lastRowsKey = '', tapeKey = '';
@@ -330,23 +330,24 @@ function riverFrame() {
   const f = filtered(), key = [W, H, S.y0, S.y1, S.region, S.band, S.tab, f.length].join('|');
   if (key === riv.key && $('rsvg')) return true;
   riv = { key, litKey: '', W, H, f: new Set(f) };
-  const m = riv.m = { t: 14, r: W < 520 ? 96 : 112, b: 24, l: 28 };
+  const lad = W >= 560, m = riv.m = { t: 14, r: lad ? 214 : 96, b: 24, l: 28 }; riv.lad = lad;
   const x = riv.x = d3.scalePoint().domain(YEARS).range([m.l, W - m.r]).padding(0.1), y = riv.y = d3.scaleLinear().domain([8, 96]).range([H - m.b, m.t]);
   const line = riv.line = d3.line().defined(d => d[1] != null).x(d => d[0]).y(d => d[1]).curve(d3.curveMonotoneX);
   riv.path = (i, j = true) => line(D.hist[i].map((v, k) => [x(YEARS[k]), v == null ? null : y(v + (j ? jit(i) : 0))]));
   const k1 = S.y1 - Y0, xs = x(S.y1);
-  let s = `<defs><filter id="tg" x="-5%" y="-30%" width="110%" height="160%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    <filter id="tg2" x="-5%" y="-40%" width="110%" height="180%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    <linearGradient id="fut" x1="0" x2="1"><stop offset="0" stop-color="#020604" stop-opacity=".55"/><stop offset=".25" stop-color="#020604" stop-opacity=".8"/></linearGradient></defs>`;
+  const chalk = (id, sc, cut) => `<filter id="${id}" x="-3%" y="-6%" width="106%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${sc}" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 ${cut}" result="m"/><feComposite in="d" in2="m" operator="in"/></filter>`;
+  let s = `<defs>${chalk('tg', 2.2, 1.9)}${chalk('tg2', 3, 2)}${chalk('tg0', 1.6, 1.75)}
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#eef2ec" stroke-width="2"/></pattern>
+    <linearGradient id="fut" x1="0" x2="1"><stop offset="0" stop-color="#1e2b24" stop-opacity=".55"/><stop offset=".25" stop-color="#1e2b24" stop-opacity=".82"/></linearGradient></defs>`;
   [20, 40, 60, 80].forEach(t => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" class="rgrid"/><text x="${m.l - 6}" y="${y(t) + 4}" class="rax" text-anchor="end">${t}</text>`);
   // threads, dimmest first so the cleanest burn on top; brightness follows the score in the year shown
   const order = d3.range(D.n).sort((a, b) => (cur(a) ?? D.score[a]) - (cur(b) ?? D.score[b]));
-  s += '<g class="thb">' + order.map(i => { const v = cur(i) ?? D.score[i], on = riv.f.has(i);
-    return `<path d="${riv.path(i)}" stroke="${on ? hclHex(HUE.h, HUE.c * (0.6 + v / 260), 26 + v * 0.62) : '#1a2a20'}" stroke-width="${(0.7 + v / 95).toFixed(2)}" stroke-opacity="${on ? (0.24 + v / 170).toFixed(3) : 0.1}"/>`; }).join('') + '</g>';
+  s += '<g class="thb" filter="url(#tg0)">' + order.map(i => { const v = cur(i) ?? D.score[i], on = riv.f.has(i);
+    return `<path d="${riv.path(i)}" stroke="${on ? hclHex(HUE.h, HUE.c * 0.5, 60 + v * 0.36) : '#3a4a40'}" stroke-width="${(0.8 + v / 80).toFixed(2)}" stroke-opacity="${on ? (0.16 + v / 260).toFixed(3) : 0.12}"/>`; }).join('') + '</g>';
   if (S.y0 !== Y0 || isMove()) s += `<line x1="${x(baseYear())}" x2="${x(baseYear())}" y1="${m.t - 4}" y2="${H - m.b}" class="rbase"/><text x="${x(baseYear()) + 5}" y="${m.t + 6}" class="rax">from ${baseYear()}</text>`;
   if (k1 < YEARS.length - 1) s += `<rect x="${xs + 6}" y="0" width="${W - m.r - xs}" height="${H - m.b + 2}" fill="url(#fut)"/>`;
   s += `<line x1="${xs}" x2="${xs}" y1="${m.t - 4}" y2="${H - m.b}" class="rnow"/>`;
-  s += '<g id="thLit"></g><g id="thFocus"></g>';
+  s += '<g id="thLit"></g><g id="ladder"></g><g id="thFocus"></g>';
   s += `<rect class="rhit" x="0" y="0" width="${W - m.r + 30}" height="${H - m.b}"/>`;
   YEARS.forEach(yr => s += `<text x="${x(yr)}" y="${H - 6}" class="rax ryr${yr === S.y1 ? ' on' : ''}" data-y="${yr}" text-anchor="middle">${W < 460 ? "'" + String(yr).slice(2) : yr}</text>`);
   el.innerHTML = `<svg id="rsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Every country's score from ${Y0} to ${Y1} as a thread; brighter threads are cleaner countries">${s}</svg>`;
@@ -378,25 +379,42 @@ function drawRiver(q) {
   renderLit();
   const { x, y, line, m, W } = riv, k1 = S.y1 - Y0, v = q.v[k1];
   const reg = q.i >= 0 ? YEARS.map(yr => ranks(yr).regAvg[D.region[q.i]]) : null;
-  const col = q.i >= 0 && v != null ? led(v, 4) : G(90);
+  const col = '#f4f7f2';
   let s = '';
   if (reg) s += `<path d="${line(reg.map((r, k) => [x(YEARS[k]), r == null ? null : y(r)]))}" class="rreg"/><text x="${x(Y0)}" y="${y(reg[0]) - 6}" class="rregl">region average</text>`;
-  s += `<path d="${line(q.v.map((c, k) => [x(YEARS[k]), c == null ? null : y(c)]))}" fill="none" stroke="${col}" stroke-width="2.6" filter="url(#tg2)"/>`;
+  s += `<path d="${line(q.v.map((c, k) => [x(YEARS[k]), c == null ? null : y(c)]))}" fill="none" stroke="${col}" stroke-width="2.4" stroke-opacity=".8" filter="url(#tg2)"/>`;
   // candles ride on the thread: from the previous year's score to this one, wick = 90% likely range
   const cw = Math.max(5, Math.min(13, x.step() * 0.2));
-  q.v.forEach((c, k) => { if (c == null) return; const o = k > 0 && q.v[k - 1] != null ? q.v[k - 1] : c, up = c > o, dn = c < o, se = q.se[k], cx = x(YEARS[k]), cc = up ? G(88) : dn ? G(58) : G(76);
-    s += `<g opacity="${k > k1 ? 0.25 : 1}">`;
+  q.v.forEach((c, k) => { if (c == null) return; const o = k > 0 && q.v[k - 1] != null ? q.v[k - 1] : c, up = c > o, dn = c < o, se = q.se[k], cx = x(YEARS[k]), cc = up ? '#f4f7f2' : dn ? '#c9d3cb' : '#e2e8e3';
+    s += `<g opacity="${k > k1 ? 0.25 : 1}" filter="url(#tg)">`;
     if (se != null) s += `<line x1="${cx}" x2="${cx}" y1="${y(c + 1.645 * se)}" y2="${y(c - 1.645 * se)}" stroke="${cc}" stroke-width="1.3"/>`;
-    s += up || dn ? `<rect x="${cx - cw / 2}" y="${y(Math.max(o, c))}" width="${cw}" height="${Math.max(2, Math.abs(y(o) - y(c)))}" rx="1.5" fill="${up ? cc : '#03100a'}" stroke="${cc}" stroke-width="1.4"/>`
+    s += up || dn ? `<rect x="${cx - cw / 2}" y="${y(Math.max(o, c))}" width="${cw}" height="${Math.max(2, Math.abs(y(o) - y(c)))}" rx="1" fill="${up ? 'url(#hatch)' : '#1e2b24'}" stroke="${cc}" stroke-width="1.6"/>`
       : `<line x1="${cx - cw / 2}" x2="${cx + cw / 2}" y1="${y(c)}" y2="${y(c)}" stroke="${cc}" stroke-width="2.4"/>`;
     s += '</g>'; });
-  if (v != null) s += `<circle cx="${x(S.y1)}" cy="${y(v)}" r="4.5" fill="#fff" filter="url(#tg2)"/><text x="${x(S.y1) + 12}" y="${y(v) + 4}" class="rlab" fill="${col}">${q.i >= 0 ? q.sym : (S.region >= 0 ? CONFIG.regionCodes[S.region].toUpperCase() : 'WORLD')} ${f1(v)}</text>`;
+  if (v != null) s += `<circle cx="${x(S.y1)}" cy="${y(v)}" r="4.5" fill="#fff" filter="url(#tg)"/><text x="${x(S.y1) + 12}" y="${y(v) - 8}" class="rlab" fill="${col}">${q.i >= 0 ? q.sym : (S.region >= 0 ? CONFIG.regionCodes[S.region].toUpperCase() : 'WORLD')} ${f1(v)}</text>`;
   $('thFocus').innerHTML = s;
+  drawLadder(q.i >= 0 ? v : null, q.i >= 0 ? q.sym : null);
+}
+// the grade ladder: rungs sit at the grade boundaries on the same scale as the threads; hatched chalk bars count the countries on each grade
+function drawLadder(v, sym) {
+  const g = $('ladder'); if (!g) return; if (!riv.lad) { g.innerHTML = ''; return; }
+  const { y, W, m, H } = riv, r0 = W - m.r + 82, r1 = r0 + 22, top = y(96), bot = y(8);
+  const bands = CONFIG.bands.map((b, k) => ({ ...b, hi: k ? CONFIG.bands[k - 1].min : 96, lo: Math.max(8, b.min), k }));
+  const f = [...riv.f].filter(i => cur(i) != null), n = bands.map(b => f.filter(i => bandOf(cur(i)) === b.k).length), mx = Math.max(1, d3.max(n));
+  let s = `<g filter="url(#tg)" class="lad"><line x1="${r0}" x2="${r0 - 3}" y1="${top - 6}" y2="${bot + 8}"/><line x1="${r1}" x2="${r1 + 3}" y1="${top - 6}" y2="${bot + 8}"/>`;
+  CONFIG.bands.slice(0, -1).forEach(b => { const yy = y(b.min), sp = (yy - top) / (bot - top) * 3; s += `<line x1="${r0 - sp}" x2="${r1 + sp}" y1="${yy}" y2="${yy + 1}"/>`; });
+  [96, 8].forEach(e => s += `<line x1="${r0 - (e === 8 ? 3 : 0)}" x2="${r1 + (e === 8 ? 3 : 0)}" y1="${y(e)}" y2="${y(e)}"/>`);
+  bands.forEach((b, k) => { const yy = (y(b.lo) + y(b.hi)) / 2, bw = 64 * n[k] / mx, on = v != null && bandOf(v) === k;
+    s += `<text x="${r1 + 10}" y="${yy + 4}" class="ladg${on ? ' on' : ''}">${b.grade}</text><rect x="${r1 + 42}" y="${yy - 6}" width="${Math.max(2, bw)}" height="12" fill="url(#hatch)" stroke="#eef2ec" stroke-width="1.2" opacity="${on ? 1 : 0.6}"/><text x="${r1 + 50 + bw}" y="${yy + 4}" class="ladn">${n[k]}</text>`; });
+  s += '</g>';
+  if (v != null) { const yy = y(v), xs = riv.x(S.y1);
+    s += `<line x1="${xs + 8}" x2="${r0 - 6}" y1="${yy}" y2="${yy}" class="ladl" filter="url(#tg)"/><circle cx="${(r0 + r1) / 2}" cy="${yy}" r="6" fill="#f4f7f2" filter="url(#tg)"/><circle cx="${(r0 + r1) / 2}" cy="${yy}" r="2.4" fill="#1e2b24"/>`; }
+  g.innerHTML = s;
 }
 function renderHero() {
   if (!$('xrows')) buildHero();
   renderTape(); renderBoard(false); renderQuote();
-  $('heroNote').textContent = `Scores run from 0 (highly corrupt) to 100 (very clean). Every thread of light is one country's path from ${Y0} to ${Y1}; brighter threads are cleaner countries, and the rows on the board glow. Hover a thread or a row to light it up with its candles (from the previous year's score to this one, wick = 90% likely range); click to keep it lit.`;
+  $('heroNote').textContent = `Scores run from 0 (highly corrupt) to 100 (very clean). Every chalk line is one country's path from ${Y0} to ${Y1}; brighter lines are cleaner countries, and the rows on the board stand out. Hover a thread or a row to chalk in its candles (from the previous year's score to this one, wick = 90% likely range) and see which rung of the grade ladder it stands on; click to keep it.`;
 }
 function highlight(fn) { litFn = fn && fn !== storyHL ? fn : null; renderLit(); d3.selectAll('#xrows .xrow').classed('dim', function () { return fn ? !fn(+this.dataset.i) : false; }); }
 
