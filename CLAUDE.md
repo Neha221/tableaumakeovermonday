@@ -129,3 +129,7 @@ Folder: `weeks/2026-12-07-flight-delays/`. Data: FlightAware workbook (`data/sou
 - **`view=hero` at 1000×620 hid the dock below the fold.** Size the hero from the viewport in hero-only mode (`calc(100vh - 318px)`).
 - **Story card placement:** at the bottom-left it covered the column it was highlighting. Put it top-left and move other controls (the "All days" button) to the right.
 - Artifacts can't be published from `/tmp`: copy preview files under `/home/user` first.
+- **After the first merge (PR 6):** TV bezels around the screens, a Share delayed KPI, a bold "flight alert" story banner with a headline figure per scene (the owner loved the glow: favour bold, glowing styling), and the new title.
+- **Two totals confuse people.** The workbook's worldwide totals (895 cancelled on Wed) and the sum of its top-100 airlines (853) both appeared, and the owner read them as wrong, then read 853 as the US. Fix: every count says whose it is (a scope tag on the summary board, "worldwide · US" context lines, and story scenes that give both figures).
+- **One airline-day must show the same % everywhere.** Shares built from an estimated flight total drifted 1 point from the source's own %; single rows now use the source %, and estimates are shown rounded ("roughly 227,000").
+- **Don't write claims the data can't back** (a "longest in 25 years" line was removed in QA).
