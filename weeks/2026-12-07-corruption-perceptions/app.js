@@ -16,7 +16,7 @@ const CONFIG = {
   subtitle: 'How clean does each country\'s public sector look to experts and business people? 180 countries trade on one board, scored from 0 (highly corrupt) to 100 (very clean), with eight years of history behind every quote.',
   data: 'data/cpi.json',
   // ONE hue for the whole app (SKILLS.md §3): terminal green, the phosphor of a trading screen. Preview others with ?hue=NNN&chroma=NN.
-  hue: { name: 'Terminal green', h: 148, c: 44 },
+  hue: { name: 'Chalk green', h: 148, c: 30 },
   regionCodes: ['weeu', 'ame', 'ap', 'mena', 'eca', 'ssa'],
   bands: [ // score grades (this app's own shorthand, styled like ratings), highest first (= the brightest shade)
     { min: 80, grade: 'AAA', name: 'AAA', range: '80–100' },
@@ -202,7 +202,7 @@ const TABS = [
 ];
 const tabOf = () => TABS.find(t => t.k === S.tab) || TABS[0];
 const isMove = () => tabOf().chg;
-const LED_L = [93, 84, 75, 67, 60, 53]; // board text on the dark screen: every grade stays readable (≥ 4.5:1)
+const LED_L = [96, 89, 82, 75, 68, 62]; // board text on the dark screen: every grade stays readable (≥ 4.5:1)
 const led = (s, l0 = 0) => s == null ? '#4a5a50' : LED_L.map((l, i) => hclHex(HUE.h, HUE.c * (i === 0 ? 0.75 : 1), l + l0))[Math.max(0, bandOf(s))];
 const G = l => hclHex(HUE.h, HUE.c, l);
 let page = 0, pageTimer = null, boardHover = false, hoverQuote = -1, lastRowsKey = '', tapeKey = '';
@@ -211,12 +211,12 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function buildHero() {
   $('hero').innerHTML = `<div class="tick" aria-hidden="true"><div class="tape" id="tape"></div></div>
     <div class="xg">
+      <section class="xquote xriver" id="xquote" aria-live="polite"><div class="qtop" id="qtop"></div><div class="qchart" id="qchart"></div></section>
       <section class="xboard" id="xboard" aria-label="Leaderboard">
         <div class="xhead"><div class="tabs" id="tabs" role="tablist" aria-label="Sort the board"></div><button class="pg" id="pg" type="button" aria-label="Next page"></button></div>
         <div class="xcols"><span>#</span><span>SYM</span><span>COUNTRY</span><span>GRADE</span><span>SCORE</span><span id="chgHead">CHG</span><span>${Y0}–${String(Y1).slice(2)}</span></div>
         <div class="xrows" id="xrows" role="list"></div>
       </section>
-      <section class="xquote" id="xquote" aria-live="polite"><div class="qtop" id="qtop"></div><div class="qchart" id="qchart"></div></section>
     </div>`;
   $('tabs').innerHTML = TABS.map(t => `<button type="button" role="tab" data-k="${t.k}">${t.label}</button>`).join('');
   d3.selectAll('#tabs button').on('click', function () { S.tab = this.dataset.k; page = 0; if (story) endStory(); update(); });
@@ -248,7 +248,7 @@ function renderBoard(flip) {
   $('pg').innerHTML = list.length ? `PAGE ${page + 1}/${pages} <i>${d3.range(Math.min(pages, 10)).map(k => `<b class="${k === page ? 'on' : ''}"></b>`).join('')}</i>` : '';
   const rows = list.slice(page * n, page * n + n);
   const el = $('xrows');
-  if (!rows.length) { el.innerHTML = `<div class="xempty">${t.chg ? `No country in these filters ${t.k === 'up' ? 'rose' : 'fell'} between ${baseYear()} and ${S.y1}.` : 'No country matches these filters.'}</div>`; return; }
+  if (!rows.length) { pageRows = []; renderLit(); el.innerHTML = `<div class="xempty">${t.chg ? `No country in these filters ${t.k === 'up' ? 'rose' : 'fell'} between ${baseYear()} and ${S.y1}.` : 'No country matches these filters.'}</div>`; return; }
   el.innerHTML = rows.map((i, k) => {
     const s = cur(i), d = chg(i), g = CONFIG.bands[bandOf(s)];
     return `<div class="xrow${S.pin === i ? ' sel' : ''}" role="listitem" tabindex="0" data-i="${i}" style="--d:${k * 28}ms;color:${led(s)}">
@@ -262,6 +262,7 @@ function renderBoard(flip) {
     r.onclick = () => { pin(S.pin === i ? -1 : i); writeUrl(); };
     r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pin(i); writeUrl(); } };
   });
+  pageRows = rows; renderLit();
   highlight(storyHL);
 }
 function renderTape() {
@@ -297,7 +298,7 @@ function quoteSeries(i) {
 }
 const f1 = v => v == null ? '–' : (Math.round(v * 10) / 10).toString();
 function renderQuote() {
-  $('xquote').classList.toggle('compact', $('xquote').clientHeight < 400);
+  $('xquote').classList.toggle('compact', $('xquote').clientHeight < 400); $('xquote').classList.toggle('tight', $('xquote').clientHeight < 300);
   const i = hoverQuote >= 0 ? hoverQuote : S.pin, q = quoteSeries(i), R = ranks(S.y1), k1 = S.y1 - Y0, kb = baseYear() - Y0;
   const v = q.v[k1], prev = k1 > 0 ? q.v[k1 - 1] : null, b = q.v[kb], vals = q.v.filter(x => x != null);
   const pv = q.o ? q.o[k1] : prev, dPrev = v != null && pv != null ? Math.round((v - pv) * 10) / 10 : null, dBase = v != null && b != null && kb !== k1 ? Math.round((v - b) * 10) / 10 : null;
@@ -318,44 +319,102 @@ function renderQuote() {
       <span class="qchg">${dPrev != null ? `${a(dPrev)} <small>vs ${S.y1 - 1}</small>` : ''}${dBase != null ? `<br>${a(dBase)} <small>since ${baseYear()}</small>` : ''}${v == null ? `<small>not scored in ${S.y1}</small>` : ''}</span></div>
     <div class="qstats">${stats.map(([x, l]) => `<div><b>${x}</b><small>${l}</small></div>`).join('')}</div>`;
   if ($('qx')) $('qx').onclick = () => { pin(-1); writeUrl(); };
-  drawCandles(q);
+  drawRiver(q);
 }
-function drawCandles(q) {
-  const el = $('qchart'), W = el.clientWidth, H = el.clientHeight; if (!W || H < 60) { el.innerHTML = ''; return; }
-  const m = { t: 14, r: 46, b: 22, l: 8 }, k1 = S.y1 - Y0;
-  const reg = q.i >= 0 ? YEARS.map(y => ranks(y).regAvg[D.region[q.i]]) : null;
-  const ext = [...q.v.map((v, k) => v != null && q.se[k] != null ? [v - 1.645 * q.se[k], v + 1.645 * q.se[k]] : [v, v]).flat(), ...(reg || [])].filter(x => x != null);
-  const lo = Math.max(0, Math.floor(d3.min(ext) - 3)), hi = Math.min(100, Math.ceil(d3.max(ext) + 3));
-  const x = d3.scaleBand().domain(YEARS).range([m.l, W - m.r]).padding(0.38), y = d3.scaleLinear().domain([lo, hi]).nice(5).range([H - m.b, m.t]);
-  const bw = x.bandwidth(), cx = yr => x(yr) + bw / 2;
-  let s = `<defs><filter id="cg" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
-  y.ticks(5).forEach(t => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" class="cgrid"/><text x="${W - m.r + 8}" y="${y(t) + 4}" class="cax">${t}</text>`);
-  YEARS.forEach(yr => s += `<text x="${cx(yr)}" y="${H - 5}" class="cax${yr === S.y1 ? ' on' : ''}" text-anchor="middle">${W < 380 ? "'" + String(yr).slice(2) : yr}</text>`);
-  if (S.y0 !== Y0 || isMove()) s += `<rect x="${x(baseYear()) - 4}" y="${m.t - 6}" width="${bw + 8}" height="${H - m.b - m.t + 6}" rx="4" class="cbase"/>`;
-  if (reg) { const p = d3.line().defined(d => d != null).x((d, k) => cx(YEARS[k])).y(d => y(d))(reg); s += `<path d="${p}" class="creg"/><text x="${cx(Y1) + 6}" y="${y(reg.at(-1)) - 6}" class="cregl" text-anchor="end">region avg</text>`; }
-  q.v.forEach((c, k) => {
-    if (c == null) return; const yr = YEARS[k], o = q.o && q.o[k] != null ? q.o[k] : k > 0 && q.v[k - 1] != null ? q.v[k - 1] : c, up = c > o, dn = c < o, fut = k > k1, se = q.se[k];
-    const col = up ? G(84) : dn ? G(52) : G(72), op = fut ? 0.18 : 1;
-    s += `<g opacity="${op}">`;
-    if (se != null) s += `<line x1="${cx(yr)}" x2="${cx(yr)}" y1="${y(c + 1.645 * se)}" y2="${y(c - 1.645 * se)}" stroke="${col}" stroke-width="1.4"/>`;
-    s += up || dn ? `<rect x="${x(yr)}" y="${y(Math.max(o, c))}" width="${bw}" height="${Math.max(2, Math.abs(y(o) - y(c)))}" rx="2" fill="${up ? col : '#03100a'}" stroke="${col}" stroke-width="1.6" ${up && !fut ? 'filter="url(#cg)"' : ''}/>`
-      : `<line x1="${x(yr)}" x2="${x(yr) + bw}" y1="${y(c)}" y2="${y(c)}" stroke="${col}" stroke-width="2.6"/>`;
-    s += `<rect x="${x(yr) - 4}" y="${m.t}" width="${bw + 8}" height="${H - m.b - m.t}" fill="transparent" class="chit" data-k="${k}"/></g>`;
-  });
-  const v = q.v[k1];
-  if (v != null) s += `<line x1="${cx(S.y1)}" x2="${W - m.r + 2}" y1="${y(v)}" y2="${y(v)}" stroke="#fff" stroke-opacity=".4" stroke-dasharray="3,3"/><rect x="${W - m.r + 2}" y="${y(v) - 9}" width="${m.r - 4}" height="18" rx="3" fill="${G(80)}"/><text x="${W - m.r / 2}" y="${y(v) + 4}" text-anchor="middle" class="ctag">${f1(v)}</text>`;
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${q.name}: score by year, ${Y0} to ${Y1}, as candles from the previous year's score to this year's">${s}</svg>`;
-  d3.select(el).selectAll('.chit').on('pointerenter', (e) => { const k = +e.target.dataset.k, c = q.v[k], o = q.o ? q.o[k] : k > 0 ? q.v[k - 1] : null, se = q.se[k];
-    showTip(e, `<div class="tt">${q.name} · ${Y0 + k}</div><table><tr><td>Score</td><td class="n">${f1(c)}</td></tr>${o != null ? `<tr><td>vs ${Y0 + k - 1}</td><td class="n">${sgn(Math.round((c - o) * 10) / 10)}</td></tr>` : ''}${se != null ? `<tr><td>Likely range (90%)</td><td class="n">${Math.round(c - 1.645 * se)}–${Math.round(c + 1.645 * se)}</td></tr>` : ''}${reg ? `<tr><td>Region average</td><td class="n">${f1(reg[k])}</td></tr>` : ''}</table>`); })
-    .on('pointermove', moveTip).on('pointerleave', hideTip)
-    .on('click', (e) => { const k = +e.target.dataset.k; S.y1 = Y0 + k; if (S.y0 >= S.y1) S.y0 = Y0; stopPlay(); update(); });
+// ---------- the long exposure: every country's path as a thread of light ----------
+let riv = { key: '', litKey: '' }, pageRows = [], litFn = null;
+const jit = i => (((i * 7919) % 97) / 97 - 0.5) * 0.8; // a fixed hair-width offset per country, so tied paths read as separate threads
+function riverFrame(q) {
+  const el = $('qchart'), W = el.clientWidth, H = el.clientHeight;
+  if (!W || H < 80) { el.innerHTML = ''; riv.key = ''; return false; }
+  const f = filtered(), ext = q ? q.v.map((v, k) => v != null && q.se[k] != null ? [v - 1.645 * q.se[k], v + 1.645 * q.se[k]] : [v, v]).flat().filter(v => v != null) : [];
+  const dom = ext.length ? [Math.max(0, Math.floor(d3.min(ext) - 4)), Math.min(100, Math.ceil(d3.max(ext) + 4))] : [0, 100];
+  const key = [W, H, S.y0, S.y1, S.region, S.band, S.tab, f.length, dom].join('|');
+  if (key === riv.key && $('rsvg')) return true;
+  riv = { key, litKey: '', W, H, f: new Set(f) };
+  const lad = W >= 560, m = riv.m = { t: 14, r: lad ? 214 : 96, b: 24, l: 28 }; riv.lad = lad;
+  const x = riv.x = d3.scalePoint().domain(YEARS).range([m.l, W - m.r]).padding(0.1), y = riv.y = d3.scaleLinear().domain(dom).nice(5).range([H - m.b, m.t]); riv.ly = d3.scaleLinear().domain([0, 100]).range([H - m.b, m.t]);
+  const line = riv.line = d3.line().defined(d => d[1] != null).x(d => d[0]).y(d => d[1]).curve(d3.curveMonotoneX);
+  riv.path = (i, j = true) => line(D.hist[i].map((v, k) => [x(YEARS[k]), v == null ? null : y(v + (j ? jit(i) : 0))]));
+  const k1 = S.y1 - Y0, xs = x(S.y1);
+  const chalk = (id, sc, cut) => `<filter id="${id}" x="-3%" y="-6%" width="106%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${sc}" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 ${cut}" result="m"/><feComposite in="d" in2="m" operator="in"/></filter>`;
+  let s = `<defs>${chalk('tg', 2.2, 1.9)}${chalk('tg2', 3, 2)}${chalk('tg0', 1.6, 1.75)}
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#eef2ec" stroke-width="2"/></pattern>
+    <linearGradient id="fut" x1="0" x2="1"><stop offset="0" stop-color="#1e2b24" stop-opacity=".55"/><stop offset=".25" stop-color="#1e2b24" stop-opacity=".82"/></linearGradient></defs>`;
+  y.ticks(5).forEach(t => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" class="rgrid"/><text x="${m.l - 6}" y="${y(t) + 4}" class="rax" text-anchor="end">${t}</text>`);
+  // threads, dimmest first so the cleanest burn on top; brightness follows the score in the year shown
+  const order = d3.range(D.n).sort((a, b) => (cur(a) ?? D.score[a]) - (cur(b) ?? D.score[b]));
+  // minimal: no thread for every country, only the chosen one's chalk candles
+  if (S.y0 !== Y0 || isMove()) s += `<line x1="${x(baseYear())}" x2="${x(baseYear())}" y1="${m.t - 4}" y2="${H - m.b}" class="rbase"/><text x="${x(baseYear()) + 5}" y="${m.t + 6}" class="rax">from ${baseYear()}</text>`;
+  if (k1 < YEARS.length - 1) s += `<rect x="${xs + 6}" y="0" width="${W - m.r - xs}" height="${H - m.b + 2}" fill="url(#fut)"/>`;
+  s += `<line x1="${xs}" x2="${xs}" y1="${m.t - 4}" y2="${H - m.b}" class="rnow"/>`;
+  s += '<g id="thLit"></g><g id="ladder"></g><g id="thFocus"></g>';
+  s += `<rect class="rhit" x="0" y="0" width="${W - m.r + 30}" height="${H - m.b}"/>`;
+  YEARS.forEach(yr => s += `<text x="${x(yr)}" y="${H - 6}" class="rax ryr${yr === S.y1 ? ' on' : ''}" data-y="${yr}" text-anchor="middle">${W < 460 ? "'" + String(yr).slice(2) : yr}</text>`);
+  el.innerHTML = `<svg id="rsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Every country's score from ${Y0} to ${Y1} as a thread; brighter threads are cleaner countries">${s}</svg>`;
+  // nearest thread under the pointer
+  const svg = $('rsvg'), yearAt = e => { const [mx] = d3.pointer(e, svg); let best = 0; YEARS.forEach((yr, k) => { if (Math.abs(x(yr) - mx) < Math.abs(x(YEARS[best]) - mx)) best = k; }); return best; };
+  d3.select(svg).select('.rhit')
+    .on('pointermove', e => { const q = riv.q; if (!q) return; const k = yearAt(e), c = q.v[k]; if (c == null) { hideTip(); return; } const o = k > 0 ? q.v[k - 1] : null, se = q.se[k];
+      showTip(e, `<div class="tt">${q.name} · ${YEARS[k]}</div><table><tr><td>Score</td><td class="n">${f1(c)}</td></tr>${o != null ? `<tr><td>vs ${YEARS[k] - 1}</td><td class="n">${sgn(Math.round((c - o) * 10) / 10)}</td></tr>` : ''}${se != null ? `<tr><td>Likely range (90%)</td><td class="n">${Math.round(c - 1.645 * se)}–${Math.round(c + 1.645 * se)}</td></tr>` : ''}</table>`); })
+    .on('pointerleave', hideTip)
+    .on('click', e => { S.y1 = YEARS[yearAt(e)]; if (S.y0 >= S.y1) S.y0 = Y0; stopPlay(); update(); });
+  d3.select(svg).selectAll('.ryr').on('click', e => { S.y1 = +e.target.dataset.y; if (S.y0 >= S.y1) S.y0 = Y0; stopPlay(); update(); });
+  return true;
+}
+// the threads behind the rows on the board (or the story's / legend's countries) glow
+function renderLit() {
+  return; // minimal chalkboard: no lit threads
+  if (!riv.x || !$('thLit')) return;
+  const fn = litFn || storyHL, ids = (fn ? [...riv.f].filter(i => fn(i)) : pageRows).filter(i => riv.f.has(i));
+  const key = ids.join(',') + '|' + riv.key; if (key === riv.litKey) return; riv.litKey = key;
+  const many = ids.length > 36;
+  $('thLit').innerHTML = ids.map(i => `<path d="${riv.path(i)}" stroke="${led(cur(i) ?? D.score[i])}" stroke-width="${many ? 1 : 1.4}" stroke-opacity="${many ? 0.5 : 0.75}"/>`).join('');
+  $('thLit').setAttribute('filter', many ? '' : 'url(#tg)');
+}
+function drawRiver(q) {
+  if (!riverFrame(q)) return;
+  riv.q = q;
+  const { x, y, line, m, W } = riv, k1 = S.y1 - Y0, v = q.v[k1];
+  const reg = q.i >= 0 ? YEARS.map(yr => ranks(yr).regAvg[D.region[q.i]]) : null;
+  const col = '#f4f7f2';
+  let s = '';
+  if (reg) s += `<path d="${line(reg.map((r, k) => [x(YEARS[k]), r == null ? null : y(r)]))}" class="rreg"/><text x="${x(Y0)}" y="${y(reg[0]) - 6}" class="rregl">region average</text>`;
+  s += `<path d="${line(q.v.map((c, k) => [x(YEARS[k]), c == null ? null : y(c)]))}" fill="none" stroke="${col}" stroke-width="1.6" stroke-opacity=".45" stroke-dasharray="1,5" stroke-linecap="round" filter="url(#tg)"/>`;
+  // candles ride on the thread: from the previous year's score to this one, wick = 90% likely range
+  const cw = Math.max(7, Math.min(18, x.step() * 0.3));
+  q.v.forEach((c, k) => { if (c == null) return; const o = k > 0 && q.v[k - 1] != null ? q.v[k - 1] : c, up = c > o, dn = c < o, se = q.se[k], cx = x(YEARS[k]), cc = up ? '#f4f7f2' : dn ? '#c9d3cb' : '#e2e8e3';
+    s += `<g opacity="${k > k1 ? 0.25 : 1}" filter="url(#tg)">`;
+    if (se != null) s += `<line x1="${cx}" x2="${cx}" y1="${y(c + 1.645 * se)}" y2="${y(c - 1.645 * se)}" stroke="${cc}" stroke-width="1.3"/>`;
+    s += up || dn ? `<rect x="${cx - cw / 2}" y="${y(Math.max(o, c))}" width="${cw}" height="${Math.max(2, Math.abs(y(o) - y(c)))}" rx="1" fill="${up ? 'url(#hatch)' : '#1e2b24'}" stroke="${cc}" stroke-width="1.6"/>`
+      : `<line x1="${cx - cw / 2}" x2="${cx + cw / 2}" y1="${y(c)}" y2="${y(c)}" stroke="${cc}" stroke-width="2.4"/>`;
+    s += '</g>'; });
+  if (v != null) s += `<circle cx="${x(S.y1)}" cy="${y(v)}" r="4.5" fill="#fff" filter="url(#tg)"/><text x="${x(S.y1) + 12}" y="${y(v) - 8}" class="rlab" fill="${col}">${q.i >= 0 ? q.sym : (S.region >= 0 ? CONFIG.regionCodes[S.region].toUpperCase() : 'WORLD')} ${f1(v)}</text>`;
+  $('thFocus').innerHTML = s;
+  drawLadder(q.i >= 0 ? v : null, q.i >= 0 ? q.sym : null);
+}
+// the grade ladder: rungs sit at the grade boundaries on the same scale as the threads; hatched chalk bars count the countries on each grade
+function drawLadder(v, sym) {
+  const g = $('ladder'); if (!g) return; if (!riv.lad) { g.innerHTML = ''; return; }
+  const { W, m, H } = riv, y = riv.ly, r0 = W - m.r + 82, r1 = r0 + 22, top = y(100), bot = y(0);
+  const bands = CONFIG.bands.map((b, k) => ({ ...b, hi: k ? CONFIG.bands[k - 1].min : 100, lo: b.min, k }));
+  const f = [...riv.f].filter(i => cur(i) != null), n = bands.map(b => f.filter(i => bandOf(cur(i)) === b.k).length), mx = Math.max(1, d3.max(n));
+  let s = `<g filter="url(#tg)" class="lad"><line x1="${r0}" x2="${r0 - 3}" y1="${top - 6}" y2="${bot + 8}"/><line x1="${r1}" x2="${r1 + 3}" y1="${top - 6}" y2="${bot + 8}"/>`;
+  CONFIG.bands.slice(0, -1).forEach(b => { const yy = y(b.min), sp = (yy - top) / (bot - top) * 3; s += `<line x1="${r0 - sp}" x2="${r1 + sp}" y1="${yy}" y2="${yy + 1}"/>`; });
+  [100, 0].forEach(e => s += `<line x1="${r0 - (e === 0 ? 3 : 0)}" x2="${r1 + (e === 0 ? 3 : 0)}" y1="${y(e)}" y2="${y(e)}"/>`);
+  bands.forEach((b, k) => { const yy = (y(b.lo) + y(b.hi)) / 2, bw = 64 * n[k] / mx, on = v != null && bandOf(v) === k;
+    s += `<text x="${r1 + 10}" y="${yy + 4}" class="ladg${on ? ' on' : ''}">${b.grade}</text><rect x="${r1 + 42}" y="${yy - 6}" width="${Math.max(2, bw)}" height="12" fill="url(#hatch)" stroke="#eef2ec" stroke-width="1.2" opacity="${on ? 1 : 0.6}"/><text x="${r1 + 50 + bw}" y="${yy + 4}" class="ladn">${n[k]}</text>`; });
+  s += '</g>';
+  if (v != null) { const yy = y(v);
+    s += `<circle cx="${(r0 + r1) / 2}" cy="${yy}" r="6" fill="#f4f7f2" filter="url(#tg)"/><circle cx="${(r0 + r1) / 2}" cy="${yy}" r="2.4" fill="#1e2b24"/>`; }
+  g.innerHTML = s;
 }
 function renderHero() {
   if (!$('xrows')) buildHero();
   renderTape(); renderBoard(false); renderQuote();
-  $('heroNote').textContent = `Scores run from 0 (highly corrupt) to 100 (very clean). Each candle is one year: from the previous year's score to this one, filled when it rose, hollow when it fell; the wick is the 90% likely range. Hover a row to chart it, click to keep it.`;
+  $('heroNote').textContent = `Scores run from 0 (highly corrupt) to 100 (very clean). Each candle is one year, from the previous year's score to this one (hatched when it rose); the thin line is the 90% likely range. The ladder shows each grade's rung. Hover a row to chart it, click to keep it.`;
 }
-function highlight(fn) { d3.selectAll('#xrows .xrow').classed('dim', function () { return fn ? !fn(+this.dataset.i) : false; }); }
+function highlight(fn) { litFn = fn && fn !== storyHL ? fn : null; renderLit(); d3.selectAll('#xrows .xrow').classed('dim', function () { return fn ? !fn(+this.dataset.i) : false; }); }
 
 // sparkline (svg string) for a country, with its region's average
 function spark(i, w, h, opts = {}) {

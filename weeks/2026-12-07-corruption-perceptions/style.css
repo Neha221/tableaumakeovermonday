@@ -258,3 +258,106 @@ html.hero-only .qline, .xquote.compact .qline { margin: 2px 0 4px; }
 html.hero-only .hero { height: max(300px, calc(100vh - 330px)); }
 .tape { gap: 0; padding: 0; will-change: transform; }
 .tseg { display: inline-flex; gap: 26px; padding-right: 26px; flex: none; align-items: center; height: 100%; }
+/* v4: Long exposure. Every country's path is a thread of light; the board floats on frosted glass; the ticker is a light trail */
+.tick { background: transparent; border: 0; box-shadow: none; border-radius: 0; }
+.tick::before, .tick::after { content: ''; position: absolute; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--accent-s) 12%, var(--accent-hi) 50%, var(--accent-s) 88%, transparent); box-shadow: 0 0 8px var(--accent-s), 0 0 2px var(--accent-s); }
+.tick::before { top: 1px; opacity: .85; } .tick::after { bottom: 1px; opacity: .4; }
+.xg { grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); }
+.xriver { background: transparent; border: 0; box-shadow: none; border-radius: 0; padding: 2px 0 0; }
+.xriver .qtop { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 0 2px 6px; }
+.xriver .qid { flex: 0 1 auto; } .xriver .qline { margin: 0; gap: 10px; } .xriver .qprice { font-size: 40px; }
+.xriver .qstats { flex: 1 1 100%; grid-template-columns: repeat(6, minmax(0, 1fr)); border: 0; padding: 0; }
+.xriver .qstats b { font-size: 13px; }
+.xriver .qx { position: static; margin-left: 4px; align-self: center; }
+.xriver.tight .qstats { display: none; }
+.thb { mix-blend-mode: screen; } .thb path, #thLit path { fill: none; }
+.rgrid { stroke: #0f2318; stroke-dasharray: 2,5; } .rax { fill: var(--text-3); font-size: 10.5px; } .ryr { cursor: pointer; } .ryr.on { fill: #fff; font-weight: 700; } .ryr:hover { fill: var(--accent-hi); }
+.rnow { stroke: var(--accent-s); stroke-opacity: .35; stroke-dasharray: 2,3; } .rbase { stroke: var(--accent-hi); stroke-opacity: .45; stroke-dasharray: 4,3; }
+.rhit { fill: transparent; cursor: crosshair; }
+.rreg { fill: none; stroke: #cfe9da; stroke-opacity: .45; stroke-width: 1.2; stroke-dasharray: 4,3; } .rregl { fill: #9fb3a6; font-size: 10px; }
+.rlab { font-size: 12.5px; font-weight: 800; paint-order: stroke; stroke: #020604; stroke-width: 3px; }
+.xboard { container-type: inline-size; background: linear-gradient(rgba(216,255,233,.075), rgba(216,255,233,.025)); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border: 1px solid rgba(216,255,233,.15); border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 30px rgba(0,0,0,.35), 0 10px 30px rgba(0,0,0,.35); }
+.xcols { border-bottom-color: rgba(216,255,233,.1); } .xrow:nth-child(even) { background: rgba(255,255,255,.025); }
+@container (max-width: 470px) { .xcols, .xrow { grid-template-columns: 30px 44px minmax(0, 1fr) 46px 62px; } .xcols span:nth-child(4), .xrow .gr, .xcols span:nth-child(7), .xrow .sp { display: none; } }
+@media (max-width: 980px) { .xg { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr); } }
+.xcols span { white-space: nowrap; }
+@container (max-width: 440px) { .xhead { flex-wrap: nowrap; padding: 8px 8px 4px; gap: 4px; } .tabs { flex-wrap: nowrap; gap: 4px; } .tabs button { padding: 0 7px; font-size: 10px; letter-spacing: .02em; height: 24px; } .pg i { display: none; } .pg { font-size: 9.5px; } }
+@media (max-width: 1200px) { .xg { grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); } }
+.rregl { paint-order: stroke; stroke: #020604; stroke-width: 3px; font-weight: 700; }
+.xriver.tight .qtop { gap: 2px 14px; flex-wrap: nowrap; } .xriver.tight .qname small { display: none; } .xriver.tight .qprice { font-size: 30px; } .xriver.tight .qsym { font-size: 18px; }
+.xriver.tight .qchg { font-size: 11.5px; line-height: 1.3; }
+
+/* =====================  v5: Chalkboard (NEHA's idea)  ===================== */
+/* VOICE a classroom lesson in integrity · IDEA the exchange written up in chalk · PICTURE slate board in a wooden frame, chalk candles, a grade ladder
+   COLOUR chalk white and soft chalk greens (one hue, h148) on green slate; the wood frame is decoration, not data · TYPE Cabin Sketch for big figures, Architects Daughter for the rest */
+@font-face { font-family: 'Chalk Hand'; src: url('vendor/fonts/ArchitectsDaughter-Regular.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Chalk Sketch'; src: url('vendor/fonts/CabinSketch-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+.screen { --card: #1e2b24; --card-2: #23322a; --line: rgba(238,242,236,.18); --grid: rgba(238,242,236,.1); --text: #eef2ec; --text-2: #c9d3cb; --chip: rgba(238,242,236,.06); }
+.screen { --text-3: #9caca1; }
+.screen, .screen .mono, .xboard, .xquote, .tick, .kpis.screen .kpi .v, .screen button, .screen select { font-family: 'Chalk Hand', 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
+.stage.screen, .kpis.screen {
+  background: radial-gradient(110% 80% at 25% 15%, rgba(255,255,255,.07), transparent 60%), radial-gradient(70% 60% at 85% 85%, rgba(255,255,255,.05), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    #1e2b24;
+  border: 14px solid #6b4a2e; border-image: linear-gradient(135deg, #94693f, #5d3d22 35%, #86603a 60%, #4f331d) 1; border-radius: 0;
+  box-shadow: inset 0 0 50px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.5), 0 14px 30px rgba(0,0,0,.35); }
+.kpis.screen { border-width: 10px; margin: 0 0 6px; }
+.stage.screen { position: relative; margin: 7px 7px 34px; }
+/* chalk tray with a stick of chalk and an eraser */
+.stage.screen::after { content: ''; position: absolute; left: -22px; right: -22px; bottom: -36px; height: 22px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent 6%, #f1f3ef 6%, #dfe3dc 9%, transparent 9%, transparent 82%, #2f2f33 82%, #2f2f33 84%, #b9a27a 84%, #a68e66 90%, transparent 90%) top / 100% 7px no-repeat,
+    linear-gradient(#94693f, #5d3d22) bottom / 100% 15px no-repeat; box-shadow: 0 8px 16px rgba(0,0,0,.3); pointer-events: none; }
+.kpis.screen .kpi { border-left: 1px dashed rgba(238,242,236,.22); }
+.kpis.screen .kpi .l, .tabs button, .xcols, .story .step, .story .big small, .pg { font-family: 'Chalk Hand', cursive; letter-spacing: .06em; }
+.kpis.screen .kpi .v, .qprice, .qsym, .story .big b, .story h3 { font-family: 'Chalk Sketch', 'Chalk Hand', cursive; font-weight: 700; letter-spacing: .02em; }
+.kpis.screen .kpi .v { color: #f4f7f2; text-shadow: 0 0 1px rgba(255,255,255,.6); font-size: 30px; }
+.kpis.screen .kpi .l { color: var(--accent-hi); }
+.qprice { text-shadow: 0 0 1px rgba(255,255,255,.6); color: #f4f7f2 !important; }
+.qsym { text-shadow: none; } .xrow .sym, .xrow .sc, .tape span, .story .big b { text-shadow: 0 0 1px rgba(255,255,255,.4); }
+.xrow .sc { filter: none; font-size: 16px; } .xrow .nm { font-family: 'Chalk Hand', cursive; font-size: 13.5px; }
+/* the ticker is chalk written along the top of the board, between two chalk rules */
+.tick::before, .tick::after { background: rgba(238,242,236,.4); box-shadow: none; height: 2px; opacity: .55; }
+.tick { mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
+.tape { font-size: 13.5px; }
+/* leaderboard in a hand-drawn chalk box */
+.xboard { background: rgba(238,242,236,.025); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+  border: 2px solid rgba(238,242,236,.38); border-radius: 16px 5px 14px 7px / 7px 15px 5px 16px; }
+.xcols { border-bottom: 2px solid rgba(238,242,236,.22); }
+.xrow:nth-child(even) { background: transparent; } .xrow { border-bottom: 1px dashed rgba(238,242,236,.07); }
+.xrow:hover, .xrow:focus-visible { background: rgba(238,242,236,.07); }
+.xrow.sel { background: rgba(238,242,236,.1); border-left-color: #f4f7f2; box-shadow: inset 0 0 0 1px rgba(238,242,236,.3); }
+.tabs button { border: 1.5px solid rgba(238,242,236,.35); color: var(--text); border-radius: 14px 4px 12px 5px / 5px 12px 4px 14px; font-size: 12px; text-transform: none; }
+.tabs button.on { background: rgba(238,242,236,.85); color: #1e2b24; box-shadow: none; border-color: transparent; }
+.pg b { background: rgba(238,242,236,.2); } .pg b.on { background: #f4f7f2; box-shadow: none; }
+.qx { border: 1.5px solid rgba(238,242,236,.4); color: var(--text); }
+/* chalk chart marks */
+.rgrid { stroke: rgba(238,242,236,.12); stroke-dasharray: 3,6; } .rax { fill: var(--text-2); font-size: 12px; } .ryr.on { fill: #fff; }
+.rnow { stroke: rgba(238,242,236,.4); } .rbase { stroke: rgba(238,242,236,.5); }
+.thb { mix-blend-mode: normal; }
+.rreg { stroke: #eef2ec; stroke-opacity: .5; } .rregl { stroke: #1e2b24; fill: var(--text-2); font-size: 11.5px; font-weight: 400; }
+.rlab { font-family: 'Chalk Sketch', 'Chalk Hand', cursive; font-size: 15px; stroke: #1e2b24; }
+.lad line { stroke: #eef2ec; stroke-width: 2.2; stroke-linecap: round; opacity: .85; } .ladl { stroke: #eef2ec; stroke-width: 1.4; stroke-dasharray: 3,4; opacity: .7; }
+.ladg { fill: var(--text-2); font-size: 12.5px; font-family: 'Chalk Hand', cursive; } .ladg.on { fill: #fff; font-family: 'Chalk Sketch', cursive; font-weight: 700; font-size: 14px; }
+.ladn { fill: var(--text-3); font-size: 11px; }
+/* story banner and dock as chalk boxes */
+.story { background: rgba(238,242,236,.04); border: 2px dashed rgba(238,242,236,.32); box-shadow: none; border-radius: 12px 4px 10px 6px / 6px 10px 4px 12px; }
+.story .big { border-right: 2px dashed rgba(238,242,236,.25); } .story .big b { color: #f4f7f2; font-size: 44px; }
+.story h3 { font-size: 26px; } .story p { font-family: 'Chalk Hand', cursive; font-size: 15px; color: #dfe6e0; }
+.story .bars i { background: rgba(238,242,236,.12); } .story .bars i.done { background: #eef2ec; box-shadow: none; }
+.dock { background: rgba(238,242,236,.03); border: 1.5px solid rgba(238,242,236,.22); }
+.tip.screen { background: #22302a; border: 2px solid rgba(238,242,236,.35); box-shadow: 0 10px 26px rgba(0,0,0,.45); font-family: 'Chalk Hand', cursive; }
+.note { font-family: 'Chalk Hand', cursive; }
+.ladn { font-size: 12.5px; fill: var(--text-2); }
+.tabs button, .pg { white-space: nowrap; }
+@container (max-width: 440px) { .tabs button { font-size: 11px; padding: 0 6px; } .pg { font-size: 10px; } }
+/* v6: minimal chalkboard (NEHA: "just keep it minimalistic") */
+.stage.screen, .kpis.screen { background: radial-gradient(110% 90% at 30% 20%, rgba(255,255,255,.05), transparent 65%), #1e2b24; }
+.stage.screen::after { background: linear-gradient(#94693f, #5d3d22) bottom / 100% 15px no-repeat; }
+.xcols span:nth-child(7), .xrow .sp { display: none; }
+.xcols, .xrow { grid-template-columns: 34px 52px minmax(0, 1fr) 48px 52px 64px; }
+.xrow { border-bottom: 0; } .xcols { border-bottom-width: 1px; }
+.xriver .qstats { display: none; }
+.rgrid { stroke: rgba(238,242,236,.1); stroke-dasharray: none; }
+.tick::after { display: none; }
+@container (max-width: 470px) { .xcols, .xrow { grid-template-columns: 30px 46px minmax(0, 1fr) 46px 62px; } }
