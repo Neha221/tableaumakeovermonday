@@ -35,7 +35,8 @@ const CONFIG = {
 const MONO_L = { dark: [90, 78, 67, 57, 47, 38], light: [26, 36, 46, 56, 66, 75] };
 let HUE = { ...CONFIG.hue };
 const hclHex = (h, c, l) => { const k = d3.hcl(h, c, l); return k.displayable() ? k.formatHex() : d3.hcl(h, c * 0.75, l).formatHex(); };
-function pal() { const m = HUE; return MONO_L[S.theme].map((l, i) => hclHex(m.h, m.c * (i === 0 || i === 5 ? 0.8 : 1), l)); }
+function pal() { const m = HUE; return MONO_L.dark.map(   // every data surface is a dark screen, in both themes
+  (l, i) => hclHex(m.h, m.c * (i === 0 || i === 5 ? 0.8 : 1), l)); }
 function applyPalette() {
   const m = HUE, st = document.documentElement.style, dark = S.theme === 'dark';
   const acc = hclHex(m.h, m.c + 6, dark ? 62 : 48), zl = hclHex(m.h, m.c + 10, dark ? 70 : 42);
@@ -45,6 +46,11 @@ function applyPalette() {
   st.setProperty('--zone', d3.color(zl).copy({ opacity: 0.08 }).formatRgb());
   st.setProperty('--glow', d3.color(acc).copy({ opacity: dark ? 0.16 : 0.1 }).formatRgb());
   st.setProperty('--flower-core', hclHex(m.h, 18, dark ? 97 : 98));
+  const accS = hclHex(m.h, m.c + 6, 62);
+  st.setProperty('--accent-s', accS);
+  st.setProperty('--on-accent-s', '#0b0f15');
+  st.setProperty('--zone-s', d3.color(hclHex(m.h, m.c + 10, 70)).copy({ opacity: 0.09 }).formatRgb());
+  st.setProperty('--glow-s', d3.color(accS).copy({ opacity: 0.14 }).formatRgb());
   st.setProperty('--board-hi', hclHex(m.h, m.c + 8, 76));   // the board is always a dark screen
   st.setProperty('--board-num', hclHex(m.h, m.c * 0.6, 90));
 }
@@ -164,12 +170,18 @@ function totalsIn(a, b) { const t = D.totals, s = k => d3.sum(t[k].slice(a, b + 
 function renderKpis() {
   let canc = 0, dl = 0, est = 0; const air = new Set();
   scan(null, i => { canc += D.canc[i]; dl += D.dl[i]; est += D.est[i]; air.add(D.dims.airline[i]); });
-  const kp = [[fmt(canc), 'Flights cancelled'], [fmt(dl), 'Flights delayed'], [est ? pct(canc / est * 100) : '–', 'Of their flights cancelled'], [fmt(air.size), air.size === 1 ? 'Airline listed' : 'Airlines listed']];
+  const tw = totalsIn(S.d0, S.d1), nAir = new Set(); for (let i = 0; i < D.n; i++) if (D.day[i] >= S.d0 && D.day[i] <= S.d1) nAir.add(D.dims.airline[i]);
+  const kp = [[fmt(canc), 'Flights cancelled', `Worldwide, all airlines: ${fmt(tw.canc)}`],
+    [fmt(dl), 'Flights delayed', `Worldwide, all airlines: ${fmt(tw.delays)}`],
+    [est ? pct(canc / est * 100) : '–', 'Share cancelled', `Of about ${fmt(est)} flights scheduled`],
+    [fmt(air.size), air.size === 1 ? 'Airline listed' : 'Airlines listed', `Of ${fmt(nAir.size)} in the record these days`]];
   const host = $('kpis');
-  if (!host.children.length) host.innerHTML = kp.map(() => '<div class="kpi"><div class="v"></div><div class="l"></div></div>').join('');
-  [...host.children].forEach((c, k) => {
-    const [v, l] = kp[k], t = padL(v, 6), vEl = c.querySelector('.v');
-    c.querySelector('.l').textContent = l;
+  if (!host.children.length) host.innerHTML = `<div class="khead"><span class="ktitle"><span class="bplane" aria-hidden="true">✈</span>Flight status · summary</span><b class="kclock" id="kClock"></b></div>`
+    + `<div class="kcells">${kp.map(() => '<div class="kpi"><div class="l"></div><div class="v"></div><div class="s"></div></div>').join('')}</div>`;
+  $('kClock').textContent = dayRange();
+  [...host.querySelectorAll('.kpi')].forEach((c, k) => {
+    const [v, l, sub] = kp[k], t = padL(v, 6), vEl = c.querySelector('.v');
+    c.querySelector('.l').textContent = l; c.querySelector('.s').textContent = sub;
     if (vEl.dataset.t === t) return;
     vEl.dataset.t = t;
     const old = vEl.dataset.o || ' '.repeat(t.length);

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>When the Sky Went Quiet</title>
 <meta name="description" content="Four days of flight disruption worldwide, 11–14 November 2026, and the Friday the US ground stop kept thousands of travellers on the ground. Makeover Monday week 49.">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div class="viz-root">
@@ -14,7 +14,7 @@
       <h1 id="title">When the Sky Went Quiet</h1>
       <p class="sub" id="subtitle"></p>
     </div>
-    <div class="kpis" id="kpis"></div>
+    <div class="kpis screen" id="kpis" role="group" aria-label="Totals for the chosen days and filters"></div>
   </header>
 
   <nav class="toolbar" id="filters" aria-label="Filters">
@@ -24,7 +24,7 @@
     <button class="themebtn" id="themeBtn" type="button">☀ Light</button>
   </nav>
 
-  <section class="stage" id="stage">
+  <section class="stage screen" id="stage">
     <div class="chartbar">
       <div class="seg" id="measureSeg" role="group" aria-label="Measure">
         <button type="button" data-v="canc">Cancelled</button>
@@ -49,22 +49,22 @@
 
   <h2 class="deeper">Understanding the disruption</h2>
   <section class="grid2">
-    <article class="panel">
+    <article class="panel screen">
       <h2>Cancelled on Friday, late on Saturday?</h2>
       <p class="hint">Every airline worldwide, per day. The strongest shade is flights in, into or out of the US.</p>
       <div id="aggChart"></div>
     </article>
-    <article class="panel">
+    <article class="panel screen">
       <h2>Which airlines had the hardest days?</h2>
       <p class="hint" id="byHint">Flights in the chosen days (left) and the share of each airline's flights (right). Click a bar to filter.</p>
       <div id="byChart"></div>
     </article>
-    <article class="panel">
+    <article class="panel screen">
       <h2>How did the largest airlines recover?</h2>
       <p class="hint">Share of each airline's flights cancelled, day by day. Hover a line to follow it.</p>
       <div id="slopeChart"></div>
     </article>
-    <article class="panel">
+    <article class="panel screen">
       <h2>Where were travellers waiting?</h2>
       <p class="hint"><span class="seg mini" id="apSeg" role="group" aria-label="Airport direction"><button type="button" data-v="0">Departing</button><button type="button" data-v="1">Arriving</button></span> Airports in the chosen days and region. Airline filters don't apply here.</p>
       <div id="apChart"></div>
@@ -75,8 +75,8 @@
   <footer class="foot" id="foot"></footer>
 </div>
 <dialog id="tableDlg"><form method="dialog"><h3 id="tableTitle">Records</h3><div id="tableWrap"></div><button>Close</button></form></dialog>
-<div class="tip" id="tip" role="tooltip"></div>
+<div class="tip screen" id="tip" role="tooltip"></div>
 <script src="vendor/d3.min.js"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
