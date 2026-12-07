@@ -351,3 +351,13 @@ html.hero-only .hero { height: max(300px, calc(100vh - 330px)); }
 .ladn { font-size: 12.5px; fill: var(--text-2); }
 .tabs button, .pg { white-space: nowrap; }
 @container (max-width: 440px) { .tabs button { font-size: 11px; padding: 0 6px; } .pg { font-size: 10px; } }
+/* v6: minimal chalkboard (NEHA: "just keep it minimalistic") */
+.stage.screen, .kpis.screen { background: radial-gradient(110% 90% at 30% 20%, rgba(255,255,255,.05), transparent 65%), #1e2b24; }
+.stage.screen::after { background: linear-gradient(#94693f, #5d3d22) bottom / 100% 15px no-repeat; }
+.xcols span:nth-child(7), .xrow .sp { display: none; }
+.xcols, .xrow { grid-template-columns: 34px 52px minmax(0, 1fr) 48px 52px 64px; }
+.xrow { border-bottom: 0; } .xcols { border-bottom-width: 1px; }
+.xriver .qstats { display: none; }
+.rgrid { stroke: rgba(238,242,236,.1); stroke-dasharray: none; }
+.tick::after { display: none; }
+@container (max-width: 470px) { .xcols, .xrow { grid-template-columns: 30px 46px minmax(0, 1fr) 46px 62px; } }

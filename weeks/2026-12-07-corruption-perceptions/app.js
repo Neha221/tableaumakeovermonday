@@ -324,14 +324,16 @@ function renderQuote() {
 // ---------- the long exposure: every country's path as a thread of light ----------
 let riv = { key: '', litKey: '' }, pageRows = [], litFn = null;
 const jit = i => (((i * 7919) % 97) / 97 - 0.5) * 0.8; // a fixed hair-width offset per country, so tied paths read as separate threads
-function riverFrame() {
+function riverFrame(q) {
   const el = $('qchart'), W = el.clientWidth, H = el.clientHeight;
   if (!W || H < 80) { el.innerHTML = ''; riv.key = ''; return false; }
-  const f = filtered(), key = [W, H, S.y0, S.y1, S.region, S.band, S.tab, f.length].join('|');
+  const f = filtered(), ext = q ? q.v.map((v, k) => v != null && q.se[k] != null ? [v - 1.645 * q.se[k], v + 1.645 * q.se[k]] : [v, v]).flat().filter(v => v != null) : [];
+  const dom = ext.length ? [Math.max(0, Math.floor(d3.min(ext) - 4)), Math.min(100, Math.ceil(d3.max(ext) + 4))] : [0, 100];
+  const key = [W, H, S.y0, S.y1, S.region, S.band, S.tab, f.length, dom].join('|');
   if (key === riv.key && $('rsvg')) return true;
   riv = { key, litKey: '', W, H, f: new Set(f) };
   const lad = W >= 560, m = riv.m = { t: 14, r: lad ? 214 : 96, b: 24, l: 28 }; riv.lad = lad;
-  const x = riv.x = d3.scalePoint().domain(YEARS).range([m.l, W - m.r]).padding(0.1), y = riv.y = d3.scaleLinear().domain([8, 96]).range([H - m.b, m.t]);
+  const x = riv.x = d3.scalePoint().domain(YEARS).range([m.l, W - m.r]).padding(0.1), y = riv.y = d3.scaleLinear().domain(dom).nice(5).range([H - m.b, m.t]); riv.ly = d3.scaleLinear().domain([0, 100]).range([H - m.b, m.t]);
   const line = riv.line = d3.line().defined(d => d[1] != null).x(d => d[0]).y(d => d[1]).curve(d3.curveMonotoneX);
   riv.path = (i, j = true) => line(D.hist[i].map((v, k) => [x(YEARS[k]), v == null ? null : y(v + (j ? jit(i) : 0))]));
   const k1 = S.y1 - Y0, xs = x(S.y1);
@@ -339,11 +341,10 @@ function riverFrame() {
   let s = `<defs>${chalk('tg', 2.2, 1.9)}${chalk('tg2', 3, 2)}${chalk('tg0', 1.6, 1.75)}
     <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#eef2ec" stroke-width="2"/></pattern>
     <linearGradient id="fut" x1="0" x2="1"><stop offset="0" stop-color="#1e2b24" stop-opacity=".55"/><stop offset=".25" stop-color="#1e2b24" stop-opacity=".82"/></linearGradient></defs>`;
-  [20, 40, 60, 80].forEach(t => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" class="rgrid"/><text x="${m.l - 6}" y="${y(t) + 4}" class="rax" text-anchor="end">${t}</text>`);
+  y.ticks(5).forEach(t => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" class="rgrid"/><text x="${m.l - 6}" y="${y(t) + 4}" class="rax" text-anchor="end">${t}</text>`);
   // threads, dimmest first so the cleanest burn on top; brightness follows the score in the year shown
   const order = d3.range(D.n).sort((a, b) => (cur(a) ?? D.score[a]) - (cur(b) ?? D.score[b]));
-  s += '<g class="thb" filter="url(#tg0)">' + order.map(i => { const v = cur(i) ?? D.score[i], on = riv.f.has(i);
-    return `<path d="${riv.path(i)}" stroke="${on ? hclHex(HUE.h, HUE.c * 0.5, 60 + v * 0.36) : '#3a4a40'}" stroke-width="${(0.8 + v / 80).toFixed(2)}" stroke-opacity="${on ? (0.16 + v / 260).toFixed(3) : 0.12}"/>`; }).join('') + '</g>';
+  // minimal: no thread for every country, only the chosen one's chalk candles
   if (S.y0 !== Y0 || isMove()) s += `<line x1="${x(baseYear())}" x2="${x(baseYear())}" y1="${m.t - 4}" y2="${H - m.b}" class="rbase"/><text x="${x(baseYear()) + 5}" y="${m.t + 6}" class="rax">from ${baseYear()}</text>`;
   if (k1 < YEARS.length - 1) s += `<rect x="${xs + 6}" y="0" width="${W - m.r - xs}" height="${H - m.b + 2}" fill="url(#fut)"/>`;
   s += `<line x1="${xs}" x2="${xs}" y1="${m.t - 4}" y2="${H - m.b}" class="rnow"/>`;
@@ -352,21 +353,18 @@ function riverFrame() {
   YEARS.forEach(yr => s += `<text x="${x(yr)}" y="${H - 6}" class="rax ryr${yr === S.y1 ? ' on' : ''}" data-y="${yr}" text-anchor="middle">${W < 460 ? "'" + String(yr).slice(2) : yr}</text>`);
   el.innerHTML = `<svg id="rsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Every country's score from ${Y0} to ${Y1} as a thread; brighter threads are cleaner countries">${s}</svg>`;
   // nearest thread under the pointer
-  const pts = []; f.forEach(i => D.hist[i].forEach((v, k) => { if (v != null) pts.push([x(YEARS[k]), y(v + jit(i)), i, k]); }));
-  const del = pts.length ? d3.Delaunay.from(pts, p => p[0], p => p[1]) : null, svg = $('rsvg');
-  const near = e => { if (!del) return null; const [mx, my] = d3.pointer(e, svg), p = pts[del.find(mx, my)]; return p && Math.hypot(p[0] - mx, p[1] - my) < 22 ? p : null; };
+  const svg = $('rsvg'), yearAt = e => { const [mx] = d3.pointer(e, svg); let best = 0; YEARS.forEach((yr, k) => { if (Math.abs(x(yr) - mx) < Math.abs(x(YEARS[best]) - mx)) best = k; }); return best; };
   d3.select(svg).select('.rhit')
-    .on('pointermove', e => { const p = near(e);
-      if (!p) { hideTip(); if (hoverQuote >= 0) { hoverQuote = -1; renderQuote(); } return; }
-      if (hoverQuote !== p[2]) { hoverQuote = p[2]; renderQuote(); }
-      showTip(e, `<div class="tt">${D.name[p[2]]} · ${YEARS[p[3]]}</div><table><tr><td>Score</td><td class="n">${D.hist[p[2]][p[3]]}</td></tr>${p[3] > 0 && D.hist[p[2]][p[3] - 1] != null ? `<tr><td>vs ${YEARS[p[3]] - 1}</td><td class="n">${sgn(D.hist[p[2]][p[3]] - D.hist[p[2]][p[3] - 1])}</td></tr>` : ''}</table><div class="pill">Click to keep it lit</div>`); })
-    .on('pointerleave', () => { hideTip(); if (hoverQuote >= 0) { hoverQuote = -1; renderQuote(); } })
-    .on('click', e => { const p = near(e); if (p) { pin(S.pin === p[2] ? -1 : p[2]); writeUrl(); } else if (S.pin >= 0) { pin(-1); writeUrl(); } });
+    .on('pointermove', e => { const q = riv.q; if (!q) return; const k = yearAt(e), c = q.v[k]; if (c == null) { hideTip(); return; } const o = k > 0 ? q.v[k - 1] : null, se = q.se[k];
+      showTip(e, `<div class="tt">${q.name} · ${YEARS[k]}</div><table><tr><td>Score</td><td class="n">${f1(c)}</td></tr>${o != null ? `<tr><td>vs ${YEARS[k] - 1}</td><td class="n">${sgn(Math.round((c - o) * 10) / 10)}</td></tr>` : ''}${se != null ? `<tr><td>Likely range (90%)</td><td class="n">${Math.round(c - 1.645 * se)}–${Math.round(c + 1.645 * se)}</td></tr>` : ''}</table>`); })
+    .on('pointerleave', hideTip)
+    .on('click', e => { S.y1 = YEARS[yearAt(e)]; if (S.y0 >= S.y1) S.y0 = Y0; stopPlay(); update(); });
   d3.select(svg).selectAll('.ryr').on('click', e => { S.y1 = +e.target.dataset.y; if (S.y0 >= S.y1) S.y0 = Y0; stopPlay(); update(); });
   return true;
 }
 // the threads behind the rows on the board (or the story's / legend's countries) glow
 function renderLit() {
+  return; // minimal chalkboard: no lit threads
   if (!riv.x || !$('thLit')) return;
   const fn = litFn || storyHL, ids = (fn ? [...riv.f].filter(i => fn(i)) : pageRows).filter(i => riv.f.has(i));
   const key = ids.join(',') + '|' + riv.key; if (key === riv.litKey) return; riv.litKey = key;
@@ -375,16 +373,16 @@ function renderLit() {
   $('thLit').setAttribute('filter', many ? '' : 'url(#tg)');
 }
 function drawRiver(q) {
-  if (!riverFrame()) return;
-  renderLit();
+  if (!riverFrame(q)) return;
+  riv.q = q;
   const { x, y, line, m, W } = riv, k1 = S.y1 - Y0, v = q.v[k1];
   const reg = q.i >= 0 ? YEARS.map(yr => ranks(yr).regAvg[D.region[q.i]]) : null;
   const col = '#f4f7f2';
   let s = '';
   if (reg) s += `<path d="${line(reg.map((r, k) => [x(YEARS[k]), r == null ? null : y(r)]))}" class="rreg"/><text x="${x(Y0)}" y="${y(reg[0]) - 6}" class="rregl">region average</text>`;
-  s += `<path d="${line(q.v.map((c, k) => [x(YEARS[k]), c == null ? null : y(c)]))}" fill="none" stroke="${col}" stroke-width="2.4" stroke-opacity=".8" filter="url(#tg2)"/>`;
+  s += `<path d="${line(q.v.map((c, k) => [x(YEARS[k]), c == null ? null : y(c)]))}" fill="none" stroke="${col}" stroke-width="1.6" stroke-opacity=".45" stroke-dasharray="1,5" stroke-linecap="round" filter="url(#tg)"/>`;
   // candles ride on the thread: from the previous year's score to this one, wick = 90% likely range
-  const cw = Math.max(5, Math.min(13, x.step() * 0.2));
+  const cw = Math.max(7, Math.min(18, x.step() * 0.3));
   q.v.forEach((c, k) => { if (c == null) return; const o = k > 0 && q.v[k - 1] != null ? q.v[k - 1] : c, up = c > o, dn = c < o, se = q.se[k], cx = x(YEARS[k]), cc = up ? '#f4f7f2' : dn ? '#c9d3cb' : '#e2e8e3';
     s += `<g opacity="${k > k1 ? 0.25 : 1}" filter="url(#tg)">`;
     if (se != null) s += `<line x1="${cx}" x2="${cx}" y1="${y(c + 1.645 * se)}" y2="${y(c - 1.645 * se)}" stroke="${cc}" stroke-width="1.3"/>`;
@@ -398,23 +396,23 @@ function drawRiver(q) {
 // the grade ladder: rungs sit at the grade boundaries on the same scale as the threads; hatched chalk bars count the countries on each grade
 function drawLadder(v, sym) {
   const g = $('ladder'); if (!g) return; if (!riv.lad) { g.innerHTML = ''; return; }
-  const { y, W, m, H } = riv, r0 = W - m.r + 82, r1 = r0 + 22, top = y(96), bot = y(8);
-  const bands = CONFIG.bands.map((b, k) => ({ ...b, hi: k ? CONFIG.bands[k - 1].min : 96, lo: Math.max(8, b.min), k }));
+  const { W, m, H } = riv, y = riv.ly, r0 = W - m.r + 82, r1 = r0 + 22, top = y(100), bot = y(0);
+  const bands = CONFIG.bands.map((b, k) => ({ ...b, hi: k ? CONFIG.bands[k - 1].min : 100, lo: b.min, k }));
   const f = [...riv.f].filter(i => cur(i) != null), n = bands.map(b => f.filter(i => bandOf(cur(i)) === b.k).length), mx = Math.max(1, d3.max(n));
   let s = `<g filter="url(#tg)" class="lad"><line x1="${r0}" x2="${r0 - 3}" y1="${top - 6}" y2="${bot + 8}"/><line x1="${r1}" x2="${r1 + 3}" y1="${top - 6}" y2="${bot + 8}"/>`;
   CONFIG.bands.slice(0, -1).forEach(b => { const yy = y(b.min), sp = (yy - top) / (bot - top) * 3; s += `<line x1="${r0 - sp}" x2="${r1 + sp}" y1="${yy}" y2="${yy + 1}"/>`; });
-  [96, 8].forEach(e => s += `<line x1="${r0 - (e === 8 ? 3 : 0)}" x2="${r1 + (e === 8 ? 3 : 0)}" y1="${y(e)}" y2="${y(e)}"/>`);
+  [100, 0].forEach(e => s += `<line x1="${r0 - (e === 0 ? 3 : 0)}" x2="${r1 + (e === 0 ? 3 : 0)}" y1="${y(e)}" y2="${y(e)}"/>`);
   bands.forEach((b, k) => { const yy = (y(b.lo) + y(b.hi)) / 2, bw = 64 * n[k] / mx, on = v != null && bandOf(v) === k;
     s += `<text x="${r1 + 10}" y="${yy + 4}" class="ladg${on ? ' on' : ''}">${b.grade}</text><rect x="${r1 + 42}" y="${yy - 6}" width="${Math.max(2, bw)}" height="12" fill="url(#hatch)" stroke="#eef2ec" stroke-width="1.2" opacity="${on ? 1 : 0.6}"/><text x="${r1 + 50 + bw}" y="${yy + 4}" class="ladn">${n[k]}</text>`; });
   s += '</g>';
-  if (v != null) { const yy = y(v), xs = riv.x(S.y1);
-    s += `<line x1="${xs + 8}" x2="${r0 - 6}" y1="${yy}" y2="${yy}" class="ladl" filter="url(#tg)"/><circle cx="${(r0 + r1) / 2}" cy="${yy}" r="6" fill="#f4f7f2" filter="url(#tg)"/><circle cx="${(r0 + r1) / 2}" cy="${yy}" r="2.4" fill="#1e2b24"/>`; }
+  if (v != null) { const yy = y(v);
+    s += `<circle cx="${(r0 + r1) / 2}" cy="${yy}" r="6" fill="#f4f7f2" filter="url(#tg)"/><circle cx="${(r0 + r1) / 2}" cy="${yy}" r="2.4" fill="#1e2b24"/>`; }
   g.innerHTML = s;
 }
 function renderHero() {
   if (!$('xrows')) buildHero();
   renderTape(); renderBoard(false); renderQuote();
-  $('heroNote').textContent = `Scores run from 0 (highly corrupt) to 100 (very clean). Every chalk line is one country's path from ${Y0} to ${Y1}; brighter lines are cleaner countries, and the rows on the board stand out. Hover a thread or a row to chalk in its candles (from the previous year's score to this one, wick = 90% likely range) and see which rung of the grade ladder it stands on; click to keep it.`;
+  $('heroNote').textContent = `Scores run from 0 (highly corrupt) to 100 (very clean). Each candle is one year, from the previous year's score to this one (hatched when it rose); the thin line is the 90% likely range. The ladder shows each grade's rung. Hover a row to chart it, click to keep it.`;
 }
 function highlight(fn) { litFn = fn && fn !== storyHL ? fn : null; renderLit(); d3.selectAll('#xrows .xrow').classed('dim', function () { return fn ? !fn(+this.dataset.i) : false; }); }
 
