@@ -134,7 +134,7 @@ Folder: `weeks/2026-12-07-flight-delays/`. Data: FlightAware workbook (`data/sou
 - **One airline-day must show the same % everywhere.** Shares built from an estimated flight total drifted 1 point from the source's own %; single rows now use the source %, and estimates are shown rounded ("roughly 227,000").
 - **Don't write claims the data can't back** (a "longest in 25 years" line was removed in QA).
 
-## Challenge: first viz as a data app ("Through the Glass", CPI 2020)
+## Challenge: first viz as a data app ("The Integrity Exchange", CPI 2020; first shipped as "Through the Glass")
 
 Folder: `weeks/2026-12-07-corruption-perceptions/` (not a Makeover Monday week; filed under the build date). Source viz: NEHA's first Tableau Public workbook, "Analysis of Global Corruption Perception Index 2020" (top 10, bottom 10, rank within region, regional average). Data: Transparency International CPI 2012–2020 for 180 countries, from github.com/fsolt/transparency-international-cpi (the container can't reach transparency.org or Tableau Public; raw.githubusercontent.com works). The workbook's .hyper could only be downloaded on NEHA's computer, and the folder prompt was hard to find, so public data was used instead.
 
@@ -142,3 +142,7 @@ Folder: `weeks/2026-12-07-corruption-perceptions/` (not a Makeover Monday week; 
 - **Map, screen and KPI board are always dark glass** in both themes (pane colours use a fixed dark ramp); panels below follow the theme.
 - TI's six regions are hand-assigned in `prep.py`; counts must match TI (31/32/31/18/19/49). Averages match TI's report (global 43, 121 below 50).
 - Palette preview offered three hues (sea glass recommended, emerald, amethyst).
+- **v1 glass map (PR 7) was merged, then NEHA said "I don't like it that much".** Mock-ups of four new directions on one page (drawn from the real data) got a pick within minutes: **A, the Index Exchange**. Lesson: show mock-ups, not just one-line descriptions, before building a hero; NEHA asked "can you show me how they look like?".
+- **v2 (PR 8): a trading-floor board**: ticker tape, paging leaderboard (Highest / Lowest / Risers / Fallers / A–Z), quote panel with candlesticks (open = previous year, close = this year, wick = 90% range from the CPI standard error). Terminal green h148. Grades AAA–C as score-band shorthand (footer says they are not credit ratings).
+- **Averages over a changing set of countries jump** (Caribbean islands unscored in 2015 dropped the Americas average 4 points). Quotes for the world/region are chain-linked through countries scored in both years, anchored to the real average in the shown year.
+- Board text uses its own lightness ramp (93→53) so the lowest grade still reads on the dark screen.

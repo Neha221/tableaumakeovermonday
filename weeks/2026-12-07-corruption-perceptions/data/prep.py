@@ -69,7 +69,7 @@ def main():
         if Y0 <= y <= Y1 and r['country'] in names:
             hist.setdefault(r['country'], {})[y] = (int(round(float(r['cpi']))), float(r['cpi_se'] or 'nan'))
     out = {'n': 0, 'name': [], 'iso3': [], 'region': [], 'score': [], 'se': [], 'rank': [], 'tx': [], 'ty': [],
-           'hist': [], 'years': [Y0, Y1], 'dict': {'region': REGIONS}}
+           'hist': [], 'sehist': [], 'years': [Y0, Y1], 'dict': {'region': REGIONS}}
     missing = []
     for nm in names:
         if nm in EXTRA_TILE:
@@ -82,6 +82,7 @@ def main():
         out['name'].append(DISPLAY.get(nm, nm)); out['iso3'].append(iso); out['region'].append(region_of(nm, unr))
         out['score'].append(h[Y1][0]); out['se'].append(round(h[Y1][1], 2)); out['tx'].append(x); out['ty'].append(y)
         out['hist'].append([h[y][0] if y in h else None for y in range(Y0, Y1 + 1)])
+        out['sehist'].append([round(h[y][1], 2) if y in h else None for y in range(Y0, Y1 + 1)])
     if missing: sys.exit(f'No tile for: {missing}')
     n = out['n'] = len(out['name'])
     # official-style rank: ties share the best rank

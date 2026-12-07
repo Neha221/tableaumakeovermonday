@@ -1,6 +1,6 @@
-/* Through the Glass: Corruption Perceptions Index 2020.
-   One pane of glass per country, laid out on a world tile grid. The clearer and brighter the pane,
-   the cleaner that country's public sector is perceived to be (CPI score, 0 = highly corrupt, 100 = very clean).
+/* The Integrity Exchange: Corruption Perceptions Index 2020.
+   A trading-floor board for 180 countries: a ticker tape, a paging leaderboard and a candlestick quote per country
+   (CPI score, 0 = highly corrupt, 100 = very clean; each candle runs from the previous year's score to this year's).
    Static D3, built from template/ and SKILLS.md. Data: data/cpi.json, built by data/prep.py (columnar).
 
    DATA CONTRACT (every per-country array has length n):
@@ -12,25 +12,25 @@
 'use strict';
 
 const CONFIG = {
-  title: 'Through the Glass',
-  subtitle: 'How clean does each country\'s public sector look from the outside? 180 countries as panes of glass: the clearer the pane, the cleaner its public sector is seen to be.',
+  title: 'The Integrity Exchange',
+  subtitle: 'How clean does each country\'s public sector look to experts and business people? 180 countries trade on one board, scored from 0 (highly corrupt) to 100 (very clean), with eight years of history behind every quote.',
   data: 'data/cpi.json',
-  // ONE hue for the whole app (SKILLS.md §3): sea glass, for transparency. Preview others with ?hue=NNN&chroma=NN.
-  hue: { name: 'Sea glass', h: 192, c: 34 },
+  // ONE hue for the whole app (SKILLS.md §3): terminal green, the phosphor of a trading screen. Preview others with ?hue=NNN&chroma=NN.
+  hue: { name: 'Terminal green', h: 148, c: 44 },
   regionCodes: ['weeu', 'ame', 'ap', 'mena', 'eca', 'ssa'],
-  bands: [ // clarity bands for the score, clearest first (= the strongest shade)
-    { min: 80, name: 'Crystal clear', range: '80–100' },
-    { min: 65, name: 'Clear', range: '65–79' },
-    { min: 50, name: 'Hazy', range: '50–64' },
-    { min: 35, name: 'Frosted', range: '35–49' },
-    { min: 25, name: 'Clouded', range: '25–34' },
-    { min: 0, name: 'Opaque', range: '0–24' }
+  bands: [ // score grades (this app's own shorthand, styled like ratings), highest first (= the brightest shade)
+    { min: 80, grade: 'AAA', name: 'AAA', range: '80–100' },
+    { min: 65, grade: 'AA', name: 'AA', range: '65–79' },
+    { min: 50, grade: 'A', name: 'A', range: '50–64' },
+    { min: 35, grade: 'BB', name: 'BB', range: '35–49' },
+    { min: 25, grade: 'B', name: 'B', range: '25–34' },
+    { min: 0, grade: 'C', name: 'C', range: '0–24' }
   ],
-  moveMin: 4, // a change of this many points or more counts as "grew clearer" / "clouded over"
+  moveMin: 4, // a change of this many points or more counts as a real rise or fall
   foot: 'Source: Transparency International, Corruption Perceptions Index 2012–2020 (scores and 2020 standard errors as compiled in github.com/fsolt/transparency-international-cpi). ' +
     'The CPI scores how corrupt each country\'s public sector is perceived to be by experts and business people, from 0 (highly corrupt) to 100 (very clean). It describes perceptions of institutions, not the people who live there. ' +
-    'Regions follow Transparency International\'s six CPI regions. Scores are comparable from 2012 onwards; small changes can sit within the margin of error (the 90% range is shown on each 2020 card). ' +
-    'Map layout: World Tile Grid Map by Jon Schwabish (PolicyViz); Hong Kong and Taiwan placed by hand. Rebuilt from Neha Sharma\'s first Tableau Public viz, "Analysis of Global Corruption Perception Index 2020".'
+    'Regions follow Transparency International\'s six CPI regions. Scores are comparable from 2012 onwards; small changes can sit within the margin of error (the wick on each candle is the 90% likely range). The world and regional quotes are linked year to year through the countries scored in both years, so a change in which countries were scored does not move them. Grades (AAA to C) are this app\'s own shorthand for score bands, not credit ratings. ' +
+    'Rebuilt from Neha Sharma\'s first Tableau Public viz, "Analysis of Global Corruption Perception Index 2020".'
 };
 
 // ---------- palette: shades of ONE hue ----------
@@ -46,21 +46,19 @@ function applyPalette() {
   st.setProperty('--accent-s', accS);
   st.setProperty('--on-accent-s', '#071014');
   st.setProperty('--accent-hi', hclHex(m.h, m.c * 0.8, 84));
+  st.setProperty('--g-up', hclHex(m.h, m.c + 8, 86));
+  st.setProperty('--g-dn', hclHex(m.h, m.c * 0.7, 56));
   st.setProperty('--glow', d3.color(acc).copy({ opacity: dark ? 0.16 : 0.1 }).formatRgb());
   st.setProperty('--glow-s', d3.color(accS).copy({ opacity: 0.17 }).formatRgb());
   st.setProperty('--glow-hi', d3.color(hclHex(m.h, m.c + 10, 82)).copy({ opacity: 0.85 }).formatRgb());
   st.setProperty('--zone-line', acc);
 }
-// pane colour on the (always dark) glass screen, from a score 0–100
-const paneL = s => Math.max(16, Math.min(94, 12 + s * 0.92));
-const paneFill = s => hclHex(HUE.h, HUE.c * (s > 75 ? 0.75 : 1), paneL(s));
-const changeToScoreLike = c => Math.max(0, Math.min(100, 50 + c * 3.2)); // map change onto the same clarity ramp
 
 // ---------- state ----------
 const fmt = d3.format(','), sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v);
 const $ = id => document.getElementById(id);
-let D, S, Y0, Y1, YEARS, story = null, storyHL = null, playing = null, REG_ORDER, layoutCache = null;
-const DEFAULT = () => ({ y0: Y0, y1: Y1, region: -1, band: -1, measure: 'score', pin: -1, theme: S ? S.theme : 'dark' });
+let D, S, Y0, Y1, YEARS, story = null, storyHL = null, playing = null, REG_ORDER;
+const DEFAULT = () => ({ y0: Y0, y1: Y1, region: -1, band: -1, tab: 'top', pin: -1, theme: S ? S.theme : 'dark' });
 const rngFrom = seed => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const hash = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return (h >>> 0) % 2147483646 + 1; };
 
@@ -73,14 +71,14 @@ function init(raw) {
   REG_ORDER = d3.range(D.dict.region.length).sort((a, b) => avg(b) - avg(a));
   readUrl();
   document.title = `${CONFIG.title}: Corruption Perceptions Index 2020`;
-  $('title').innerHTML = `Through the <span class="glass">Glass</span>`;
+  $('title').innerHTML = `The Integrity <span class="glass">Exchange</span>`;
   $('subtitle').textContent = CONFIG.subtitle; $('foot').textContent = CONFIG.foot;
   $('tip').classList.add('screen');
   buildControls(); applyTheme(); renderAll();
   const p = new URLSearchParams(location.search);
-  const hasState = ['story', 'region', 'band', 'country', 'year', 'base', 'measure'].some(k => p.has(k)) || location.hash.length > 1;
+  const hasState = ['story', 'region', 'band', 'country', 'year', 'base', 'measure', 'board'].some(k => p.has(k)) || location.hash.length > 1;
   if (!hasState) startStory();
-  let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { layoutCache = null; renderAll(); }, 120); });
+  let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { renderAll(); }, 120); });
 }
 
 // ---------- values ----------
@@ -111,7 +109,7 @@ const names = list => list.length <= 2 ? list.join(' & ') : `${list.slice(0, 2).
 // ---------- controls ----------
 function buildControls() {
   const host = $('filterPills');
-  [['region', 'Region', 'All regions'], ['band', 'Clarity', 'All clarity']].forEach(([key, label]) => {
+  [['region', 'Region', 'All regions'], ['band', 'Grade', 'All grades']].forEach(([key, label]) => {
     const l = document.createElement('label'); l.className = 'fsel'; l.id = 'f_' + key;
     l.innerHTML = `<span>${label}</span><select aria-label="${label}"></select>`;
     l.querySelector('select').addEventListener('change', e => { S[key] = +e.target.value; if (story) endStory(); update(); });
@@ -121,7 +119,6 @@ function buildControls() {
   fs.add(new Option('A country…', -1));
   d3.range(D.n).sort((a, b) => d3.ascending(D.name[a], D.name[b])).forEach(i => fs.add(new Option(D.name[i], i)));
   fs.addEventListener('change', () => { pin(+fs.value); writeUrl(); });
-  d3.selectAll('#measureSeg button').on('click', function () { S.measure = this.dataset.v; if (story) endStory(); update(); });
   $('reset').addEventListener('click', () => { S = DEFAULT(); update(); });
   $('themeBtn').addEventListener('click', () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); update(); });
   $('storyBtn').addEventListener('click', () => story ? endStory() : startStory());
@@ -140,16 +137,15 @@ function refreshOptions() {
   const rc = new Array(6).fill(0); filtered('region').forEach(i => rc[D.region[i]]++);
   set('region', REG_ORDER.map(r => [r, regionName(r)]), rc, 'All regions');
   const bc = new Array(6).fill(0); filtered('band').forEach(i => { const b = bandOf(cur(i)); if (b >= 0) bc[b]++; });
-  set('band', CONFIG.bands.map((b, k) => [k, `${b.name} ${b.range}`]), bc, 'All clarity');
+  set('band', CONFIG.bands.map((b, k) => [k, `${b.grade} · ${b.range}`]), bc, 'All grades');
   $('findSel').value = S.pin; $('f_find').classList.toggle('on', S.pin >= 0);
-  $('reset').classList.toggle('on', S.region >= 0 || S.band >= 0 || S.pin >= 0 || S.y0 !== Y0 || S.y1 !== Y1 || S.measure !== 'score');
-  d3.selectAll('#measureSeg button').classed('on', function () { return this.dataset.v === S.measure; });
+  $('reset').classList.toggle('on', S.region >= 0 || S.band >= 0 || S.pin >= 0 || S.y0 !== Y0 || S.y1 !== Y1 || S.tab !== 'top');
 }
 function applyTheme() { document.documentElement.dataset.theme = S.theme; applyPalette(); $('themeBtn').textContent = S.theme === 'dark' ? '☀ Light' : '☾ Dark'; }
 function update() { renderAll(); writeUrl(); }
 
 // ---------- render ----------
-function renderAll() { refreshOptions(); renderKpis(); renderLegend(); renderHero(); renderDock(); renderTop(); renderRegions(); renderMoves(); renderTrend(); if (S.pin >= 0) showCard(S.pin); else $('card').hidden = true; }
+function renderAll() { refreshOptions(); renderKpis(); renderLegend(); renderHero(); renderDock(); renderTop(); renderRegions(); renderMoves(); renderTrend(); }
 
 function renderKpis() {
   const f = filtered().filter(i => cur(i) != null), R = ranks(S.y1);
@@ -158,35 +154,29 @@ function renderKpis() {
   const below = f.filter(i => cur(i) < 50).length;
   const scope = S.region >= 0 ? regionName(S.region) : 'worldwide';
   let third;
-  if (S.measure === 'change') {
+  if (isMove()) {
     const c = f.map(chg).filter(v => v != null), up = c.filter(v => v >= CONFIG.moveMin).length, dn = c.filter(v => v <= -CONFIG.moveMin).length;
-    third = [`${up}<small>/ ${dn}</small>`, 'Clearer / cloudier', `by ${CONFIG.moveMin}+ points since ${baseYear()}`];
+    third = [`${up}<small>/ ${dn}</small>`, 'Rose / fell', `by ${CONFIG.moveMin}+ points since ${baseYear()}`];
   } else third = [fmt(below), 'Score below 50', f.length ? `${Math.round(below / f.length * 100)}% of these countries` : ''];
   const cells = f.length ? [
     [fmt(f.length), 'Countries', S.region >= 0 ? scope : `scored in ${S.y1}`],
-    [`${Math.round(avg)}<small>/100</small>`, 'Average score', S.measure === 'change' ? `${sgn(Math.round(avg - d3.mean(f.filter(i => at(i, baseYear()) != null), i => at(i, baseYear()))))} since ${baseYear()}` : `world average ${Math.round(R.avg)}`],
+    [`${Math.round(avg)}<small>/100</small>`, 'Average score', isMove() ? (() => { const q = quoteSeries(-1).v, d = Math.round((q[S.y1 - Y0] - q[baseYear() - Y0]) * 10) / 10; return `average ${sgn(d)} since ${baseYear()}`; })() : `world average ${Math.round(R.avg)}`],
     third,
-    [`${hi}`, 'Clearest', who(hi)],
-    [`${lo}`, 'Most clouded', who(lo)]
-  ] : [['0', 'Countries', 'none match these filters'], ['–', 'Average score', ''], ['–', S.measure === 'change' ? 'Clearer / cloudier' : 'Score below 50', ''], ['–', 'Clearest', ''], ['–', 'Most clouded', '']];
+    [`${hi}`, 'Highest', who(hi)],
+    [`${lo}`, 'Lowest', who(lo)]
+  ] : [['0', 'Countries', 'none match these filters'], ['–', 'Average score', ''], ['–', isMove() ? 'Rose / fell' : 'Score below 50', ''], ['–', 'Highest', ''], ['–', 'Lowest', '']];
   $('kpis').innerHTML = cells.map(([v, l, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s" title="${s}">${s}</div></div>`).join('');
   // insight sentence
-  if (!f.length) { $('insight').textContent = 'No country matches these filters. Clear a filter to see more glass.'; return; }
+  if (!f.length) { $('insight').textContent = 'No country matches these filters. Clear a filter to see more of the board.'; return; }
   const where = S.region >= 0 ? `the ${f.length} countries of <b>${regionName(S.region)}</b>` : `<b>${f.length}</b> countries`;
-  let txt = `In <b>${S.y1}</b>, ${where} average <b>${Math.round(avg)}</b> out of 100, and ${below === 0 ? 'none' : `<b>${below}</b> (${Math.round(below / f.length * 100)}%)`} score below 50. The clearest glass is in <b>${who(hi)}</b> (${hi}); the most clouded in <b>${who(lo)}</b> (${lo}).`;
-  if (S.measure === 'change') { const c = f.filter(i => chg(i) != null).sort((a, b) => chg(b) - chg(a)); if (c.length) txt += ` Since ${baseYear()}, <b>${D.name[c[0]]}</b> rose most (${sgn(chg(c[0]))}) and <b>${D.name[c.at(-1)]}</b> fell most (${sgn(chg(c.at(-1)))}).`; }
+  let txt = `In <b>${S.y1}</b>, ${where} average <b>${Math.round(avg)}</b> out of 100, and ${below === 0 ? 'none' : `<b>${below}</b> (${Math.round(below / f.length * 100)}%)`} score below 50. The highest score is <b>${who(hi)}</b>'s (${hi}); the lowest, <b>${who(lo)}</b>'s (${lo}).`;
+  if (isMove()) { const c = f.filter(i => chg(i) != null).sort((a, b) => chg(b) - chg(a)); if (c.length) txt += ` Since ${baseYear()}, <b>${D.name[c[0]]}</b> rose most (${sgn(chg(c[0]))}) and <b>${D.name[c.at(-1)]}</b> fell most (${sgn(chg(c.at(-1)))}).`; }
   $('insight').innerHTML = txt;
 }
 
 function legendItems() {
-  if (S.measure === 'score') {
-    const c = new Array(6).fill(0); filtered('band').forEach(i => { const b = bandOf(cur(i)); if (b >= 0) c[b]++; });
-    return CONFIG.bands.map((b, k) => ({ k, label: b.name, sub: b.range, n: c[k], col: paneFill(Math.min(95, b.min + (k === 0 ? 8 : 5))), fn: i => bandOf(cur(i)) === k, click: true }));
-  }
-  const steps = [[8, 99, '+8 or more'], [3, 7, '+3 to +7'], [-2, 2, 'Steady'], [-7, -3, '−3 to −7'], [-99, -8, '−8 or less']];
-  const f = filtered();
-  return steps.map(([a, b, label], k) => ({ k, label, sub: '', n: f.filter(i => { const v = chg(i); return v != null && v >= a && v <= b; }).length,
-    col: paneFill(changeToScoreLike((Math.max(-12, a) + Math.min(12, b)) / 2)), fn: i => { const v = chg(i); return v != null && v >= a && v <= b; }, click: false }));
+  const c = new Array(6).fill(0); filtered('band').forEach(i => { const b = bandOf(cur(i)); if (b >= 0) c[b]++; });
+  return CONFIG.bands.map((b, k) => ({ k, label: b.grade, sub: b.range, n: c[k], col: led(b.min + 4), fn: i => bandOf(cur(i)) === k, click: true }));
 }
 function renderLegend() {
   const L = $('legend'); L.innerHTML = '';
@@ -199,130 +189,166 @@ function renderLegend() {
     else b.style.cursor = 'default';
     L.appendChild(b);
   });
-  L.insertAdjacentHTML('beforeend', `<span class="rl">${S.measure === 'score' ? 'hover to highlight · click to filter' : `points changed, ${baseYear()} → ${S.y1}`}</span>`);
+  L.insertAdjacentHTML('beforeend', `<span class="rl">grades by score · hover to highlight · click to filter</span>`);
 }
 
-// ---------- HERO: a wall of glass panes on a world tile grid ----------
-const SQ3 = Math.sqrt(3);
-const hexPts = k => d3.range(6).map(j => { const a = (Math.PI / 3) * j - Math.PI / 2; return [Math.cos(a) * k, Math.sin(a) * k]; });
-const hexD = k => 'M' + hexPts(k).map(p => p.map(v => v.toFixed(3)).join(',')).join('L') + 'Z';
-function layout(W, H) {
-  if (layoutCache && layoutCache.W === W && layoutCache.H === H) return layoutCache;
-  const gx = i => D.tx[i] + (D.ty[i] % 2 ? 0.5 : 0), gy = i => D.ty[i];
-  const xs = d3.range(D.n).map(gx), ys = d3.range(D.n).map(gy);
-  const [x0, x1] = d3.extent(xs), [y0, y1] = d3.extent(ys);
-  const r = Math.min((W - 24) / ((x1 - x0 + 1) * SQ3), (H - 24) / ((y1 - y0) * 1.5 + 2));
-  const ox = (W - (x1 - x0 + 1) * SQ3 * r) / 2 + SQ3 * r / 2, oy = (H - ((y1 - y0) * 1.5 + 2) * r) / 2 + r;
-  const px = g => ox + (g - x0) * SQ3 * r, py = g => oy + (g - y0) * 1.5 * r;
-  const pos = d3.range(D.n).map(i => [px(gx(i)), py(gy(i))]);
-  // empty frame cells: the wall of glass the countries sit in
-  const occ = new Set(d3.range(D.n).map(i => D.tx[i] + ',' + D.ty[i])); let frame = '';
-  for (let ty = y0 - 1; ty <= y1; ty++) for (let tx = Math.floor(x0) - 1; tx <= Math.ceil(x1) + 1; tx++) {
-    if (occ.has(tx + ',' + ty)) continue;
-    const cx = px(tx + (ty % 2 ? 0.5 : 0)), cy = py(ty);
-    if (cx < -r || cx > W + r || cy < -r || cy > H + r) continue;
-    frame += 'M' + hexPts(r * 0.9).map(([a, b]) => `${(cx + a).toFixed(1)},${(cy + b).toFixed(1)}`).join('L') + 'Z';
-  }
-  return (layoutCache = { W, H, r, pos, frame });
+// ---------- HERO: the Index Exchange (ticker tape, leaderboard, candlestick quote) ----------
+const TABS = [
+  { k: 'top', label: 'Highest', chg: false, sort: (a, b) => cur(b) - cur(a) },
+  { k: 'bottom', label: 'Lowest', chg: false, sort: (a, b) => cur(a) - cur(b) },
+  { k: 'up', label: 'Risers', chg: true, keep: i => chg(i) > 0, sort: (a, b) => chg(b) - chg(a) || cur(b) - cur(a) },
+  { k: 'down', label: 'Fallers', chg: true, keep: i => chg(i) < 0, sort: (a, b) => chg(a) - chg(b) || cur(a) - cur(b) },
+  { k: 'az', label: 'A–Z', chg: false, sort: () => 0 }
+];
+const tabOf = () => TABS.find(t => t.k === S.tab) || TABS[0];
+const isMove = () => tabOf().chg;
+const LED_L = [93, 84, 75, 67, 60, 53]; // board text on the dark screen: every grade stays readable (≥ 4.5:1)
+const led = (s, l0 = 0) => s == null ? '#4a5a50' : LED_L.map((l, i) => hclHex(HUE.h, HUE.c * (i === 0 ? 0.75 : 1), l + l0))[Math.max(0, bandOf(s))];
+const G = l => hclHex(HUE.h, HUE.c, l);
+let page = 0, pageTimer = null, boardHover = false, hoverQuote = -1, lastRowsKey = '', tapeKey = '';
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function buildHero() {
+  $('hero').innerHTML = `<div class="tick" aria-hidden="true"><div class="tape" id="tape"></div></div>
+    <div class="xg">
+      <section class="xboard" id="xboard" aria-label="Leaderboard">
+        <div class="xhead"><div class="tabs" id="tabs" role="tablist" aria-label="Sort the board"></div><button class="pg" id="pg" type="button" aria-label="Next page"></button></div>
+        <div class="xcols"><span>#</span><span>SYM</span><span>COUNTRY</span><span>GRADE</span><span>SCORE</span><span id="chgHead">CHG</span><span>${Y0}–${String(Y1).slice(2)}</span></div>
+        <div class="xrows" id="xrows" role="list"></div>
+      </section>
+      <section class="xquote" id="xquote" aria-live="polite"><div class="qtop" id="qtop"></div><div class="qchart" id="qchart"></div></section>
+    </div>`;
+  $('tabs').innerHTML = TABS.map(t => `<button type="button" role="tab" data-k="${t.k}">${t.label}</button>`).join('');
+  d3.selectAll('#tabs button').on('click', function () { S.tab = this.dataset.k; page = 0; if (story) endStory(); update(); });
+  $('pg').onclick = () => { page++; renderBoard(true); };
+  const xb = $('xboard');
+  xb.addEventListener('pointerenter', () => { boardHover = true; });
+  xb.addEventListener('pointerleave', () => { boardHover = false; if (hoverQuote >= 0) { hoverQuote = -1; renderQuote(); } });
+  pageTimer = setInterval(() => { if (!boardHover && !reduced() && !document.hidden && boardPages() > 1) { page++; renderBoard(true); } }, 8000);
 }
-function cracksFor(i) { // seeded hairline cracks in unit hex space
-  const rnd = rngFrom(hash(D.iso3[i])), out = [];
-  for (let k = 0; k < 3; k++) {
-    let a = rnd() * Math.PI * 2, x = (rnd() - 0.5) * 0.3, y = (rnd() - 0.5) * 0.3; const pts = [[x, y]];
-    for (let s = 0; s < 4; s++) { a += (rnd() - 0.5) * 1.1; const len = 0.18 + rnd() * 0.16; x += Math.cos(a) * len; y += Math.sin(a) * len; pts.push([x, y]); }
-    out.push('M' + pts.map(p => p.map(v => v.toFixed(3)).join(',')).join('L'));
-  }
-  return out;
+function boardList() {
+  const t = tabOf(), R = ranks(S.y1);
+  let l = filtered().filter(i => cur(i) != null && (!t.keep || (chg(i) != null && t.keep(i))));
+  return t.k === 'az' ? l.sort((a, b) => d3.ascending(D.name[a], D.name[b])) : l.sort((a, b) => t.sort(a, b) || R.rk[a] - R.rk[b] || d3.ascending(D.name[a], D.name[b]));
 }
-const CRACKS = new Map();
-function look(i) { // visual encoding for the current measure
-  if (S.measure === 'change') {
-    const c = chg(i); if (c == null) return null;
-    const s = changeToScoreLike(c);
-    return { s, fill: paneFill(s), frost: c < 0 ? Math.min(0.85, -c / 12) : 0, cracks: c <= -8 ? 3 : c <= -4 ? 1 : 0, lit: c >= 8, label: sgn(c) };
-  }
-  const s = cur(i); if (s == null) return null;
-  return { s, fill: paneFill(s), frost: Math.max(0, Math.min(0.9, (62 - s) / 55)), cracks: s < 20 ? 3 : s < 27 ? 2 : s < 35 ? 1 : 0, lit: s >= 75, label: String(s) };
+const perPage = () => Math.max(4, Math.floor(($('xrows').clientHeight - 2) / 26));
+const boardPages = () => Math.max(1, Math.ceil(boardList().length / perPage()));
+function miniSpark(i) {
+  const h = D.hist[i], v = h.filter(x => x != null); if (v.length < 2) return '';
+  const lo = d3.min(v) - 2, hi = d3.max(v) + 2, x = k => 2 + k * 9, y = s => 15 - (s - lo) / (hi - lo) * 12;
+  const p = d3.line().defined(d => d != null).x((d, k) => x(k)).y(d => y(d))(h), k1 = S.y1 - Y0;
+  return `<svg width="76" height="17" viewBox="0 0 76 17" aria-hidden="true"><path d="${p}" fill="none" stroke="currentColor" stroke-width="1.5"/>${h[k1] != null ? `<circle cx="${x(k1)}" cy="${y(h[k1])}" r="2.2" fill="#fff"/>` : ''}</svg>`;
 }
-function renderHero() {
-  const el = $('hero'), W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
-  const L = layout(W, H), r = L.r;
-  const svg = d3.select(el).selectAll('svg').data([0]).join('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img');
-  let defs = svg.select('defs');
-  if (defs.empty()) {
-    defs = svg.append('defs');
-    const f = defs.append('filter').attr('id', 'frostNoise').attr('x', 0).attr('y', 0).attr('width', 1).attr('height', 1);
-    f.append('feTurbulence').attr('type', 'fractalNoise').attr('baseFrequency', 0.85).attr('numOctaves', 2).attr('seed', 7);
-    f.append('feColorMatrix').attr('values', '0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.25 -0.38');
-    const p = defs.append('pattern').attr('id', 'frostP').attr('patternUnits', 'userSpaceOnUse').attr('width', 90).attr('height', 90);
-    p.append('rect').attr('width', 90).attr('height', 90).attr('fill', 'rgba(200,220,228,0.12)');
-    p.append('rect').attr('width', 90).attr('height', 90).attr('filter', 'url(#frostNoise)').attr('opacity', 0.55);
-    const g = defs.append('linearGradient').attr('id', 'shineG').attr('x1', 0).attr('y1', 0).attr('x2', 1).attr('y2', 1);
-    [[0, 0.42], [0.32, 0.1], [0.36, 0], [0.62, 0], [0.66, 0.08], [0.72, 0], [1, 0]].forEach(([o, a]) => g.append('stop').attr('offset', o).attr('stop-color', '#fff').attr('stop-opacity', a));
-  }
-  svg.selectAll('path.frame').data([0]).join('path').attr('class', 'frame').attr('d', L.frame).attr('fill', 'rgba(255,255,255,0.012)').attr('stroke', '#16212b').attr('stroke-width', 1);
-  const cam = svg.selectAll('g.cam').data([0]).join('g').attr('class', 'cam');
-  svg.selectAll('path.frame').lower();
-  const shown = new Set(filtered());
-  const showIso = r >= 15, showNum = r >= 9;
-  const panes = cam.selectAll('g.pane').data(d3.range(D.n), i => i).join(en => {
-    const g = en.append('g').attr('class', 'pane').attr('tabindex', 0).attr('role', 'button');
-    g.append('path').attr('class', 'hex');
-    g.append('path').attr('class', 'frost').attr('fill', 'url(#frostP)');
-    g.append('g').attr('class', 'cracks');
-    g.append('path').attr('class', 'shine').attr('fill', 'url(#shineG)');
-    g.append('path').attr('class', 'edge').attr('fill', 'none');
-    g.append('text').attr('class', 'iso'); g.append('text').attr('class', 'num');
-    return g;
+const arrow = d => d == null ? '<span class="flat">–</span>' : d > 0 ? `<span class="up">▲ ${d}</span>` : d < 0 ? `<span class="dn">▼ ${-d}</span>` : '<span class="flat">■ 0</span>';
+function renderBoard(flip) {
+  const list = boardList(), n = perPage(), pages = Math.max(1, Math.ceil(list.length / n)), R = ranks(S.y1), t = tabOf();
+  page = ((page % pages) + pages) % pages;
+  d3.selectAll('#tabs button').classed('on', function () { return this.dataset.k === S.tab; }).attr('aria-selected', function () { return this.dataset.k === S.tab; });
+  $('chgHead').textContent = `CHG ${String(baseYear()).slice(2)}–${String(S.y1).slice(2)}`;
+  $('pg').innerHTML = list.length ? `PAGE ${page + 1}/${pages} <i>${d3.range(Math.min(pages, 10)).map(k => `<b class="${k === page ? 'on' : ''}"></b>`).join('')}</i>` : '';
+  const rows = list.slice(page * n, page * n + n);
+  const el = $('xrows');
+  if (!rows.length) { el.innerHTML = `<div class="xempty">${t.chg ? `No country in these filters ${t.k === 'up' ? 'rose' : 'fell'} between ${baseYear()} and ${S.y1}.` : 'No country matches these filters.'}</div>`; return; }
+  el.innerHTML = rows.map((i, k) => {
+    const s = cur(i), d = chg(i), g = CONFIG.bands[bandOf(s)];
+    return `<div class="xrow${S.pin === i ? ' sel' : ''}" role="listitem" tabindex="0" data-i="${i}" style="--d:${k * 28}ms;color:${led(s)}">
+      <span class="rk">${R.rk[i]}</span><span class="sym">${D.iso3[i]}</span><span class="nm">${D.name[i]}</span><span class="gr">${g.grade}</span>
+      <span class="sc">${s}</span><span class="ch">${arrow(d)}</span><span class="sp">${miniSpark(i)}</span></div>`;
+  }).join('');
+  if (flip && !reduced()) el.classList.remove('flip'), void el.offsetWidth, el.classList.add('flip');
+  el.querySelectorAll('.xrow').forEach(r => {
+    const i = +r.dataset.i;
+    r.onpointerenter = () => { hoverQuote = i; renderQuote(); };
+    r.onclick = () => { pin(S.pin === i ? -1 : i); writeUrl(); };
+    r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pin(i); writeUrl(); } };
   });
-  const hd = hexD(r * 0.92);
-  panes.attr('transform', i => `translate(${L.pos[i][0].toFixed(1)},${L.pos[i][1].toFixed(1)})`)
-    .attr('aria-label', i => { const lk = look(i); return `${D.name[i]}: ${lk ? (S.measure === 'change' ? lk.label + ' points' : 'score ' + lk.label) : 'not scored'}`; })
-    .each(function (i) {
-      const g = d3.select(this), lk = look(i);
-      g.classed('empty', !lk).classed('lit', !!lk && lk.lit).classed('pinned', S.pin === i);
-      g.select('.hex').attr('d', hd).attr('fill', lk ? lk.fill : 'none').attr('fill-opacity', lk ? 0.94 : 0);
-      g.select('.frost').attr('d', hd).attr('opacity', lk ? lk.frost : 0);
-      if (!CRACKS.has(i)) CRACKS.set(i, cracksFor(i));
-      const ck = lk ? lk.cracks : 0, dark = lk && paneL(lk.s) > 60;
-      g.select('.cracks').selectAll('path').data(CRACKS.get(i)).join('path').attr('class', 'crack')
-        .attr('d', d => d).attr('transform', `scale(${r * 0.92})`).attr('vector-effect', 'non-scaling-stroke')
-        .attr('stroke', dark ? 'rgba(4,12,16,.55)' : 'rgba(225,240,245,.55)').attr('stroke-width', 0.9).attr('opacity', (d, k) => k < ck ? 1 : 0);
-      g.select('.shine').attr('d', hd).attr('opacity', lk ? 0.35 + 0.65 * lk.s / 100 : 0.15);
-      g.select('.edge').attr('d', hd).attr('stroke', lk ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.18)').attr('stroke-width', 1).attr('stroke-dasharray', lk ? null : '2,2');
-      const tc = !lk ? 'var(--text-3)' : paneL(lk.s) > 62 ? '#061218' : '#eaf4f6';
-      g.select('.iso').attr('y', -r * 0.16).attr('font-size', (r * 0.4).toFixed(1)).attr('fill', tc).attr('opacity', showIso ? 0.85 : 0).text(D.iso3[i]);
-      g.select('.num').attr('y', showIso ? r * 0.44 : r * 0.2).attr('font-size', (r * (showIso ? 0.5 : 0.58)).toFixed(1)).attr('fill', tc).attr('opacity', showNum ? 1 : 0).text(lk ? lk.label : '–');
-    })
-    .classed('filtered-out', i => !shown.has(i))
-    .on('pointerenter', (e, i) => { showTip(e, tipHtml(i)); d3.select(e.currentTarget).raise(); })
-    .on('pointermove', moveTip).on('pointerleave', hideTip)
-    .on('click', (e, i) => { e.stopPropagation(); pin(S.pin === i ? -1 : i); writeUrl(); })
-    .on('keydown', (e, i) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pin(i); writeUrl(); } });
-  svg.on('click', () => { if (S.pin >= 0) { pin(-1); writeUrl(); } });
-  // camera: zoom into the chosen region
-  let k = 1, tx = 0, ty = 0;
-  if (S.region >= 0) {
-    const ids = d3.range(D.n).filter(i => D.region[i] === S.region);
-    const [ax, bx] = d3.extent(ids, i => L.pos[i][0]), [ay, by] = d3.extent(ids, i => L.pos[i][1]);
-    const bw = bx - ax + 2.4 * r, bh = by - ay + 2.4 * r;
-    k = Math.min(3.2, W / bw, H / bh); tx = W / 2 - k * (ax + bx) / 2; ty = H / 2 - k * (ay + by) / 2;
-  }
-  cam.transition().duration(matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 750).attr('transform', `translate(${tx},${ty}) scale(${k})`);
-  svg.select('path.frame').transition().duration(750).attr('opacity', S.region >= 0 ? 0.25 : 1);
-  const n = shown.size;
-  svg.attr('aria-label', `World map of ${n} countries as glass panes, ${S.measure === 'change' ? `showing change in score from ${baseYear()} to ${S.y1}` : `showing CPI scores for ${S.y1}`}.`);
-  const missing = d3.range(D.n).filter(i => shown.has(i) && !look(i)).length;
-  $('heroNote').textContent = (S.measure === 'change'
-    ? `Each pane is a country. Brighter, glowing glass grew clearer (cleaner) between ${baseYear()} and ${S.y1}; frosted and cracked glass clouded over.`
-    : `Each pane is a country. The clearer and brighter the glass, the cleaner its public sector is seen to be (0 = highly corrupt, 100 = very clean).`) +
-    (missing ? ` ${missing} ${missing === 1 ? 'country was' : 'countries were'} not scored ${S.measure === 'change' ? 'in both years' : 'in ' + S.y1} (dashed outline).` : '') + ' Click a pane to read its card.';
   highlight(storyHL);
 }
-function highlight(fn) {
-  const shown = new Set(filtered());
-  d3.select('#hero').selectAll('g.pane').classed('dim', i => !shown.has(i) || (fn ? !fn(i) : false));
+function renderTape() {
+  const py = S.y1 > Y0 ? S.y1 - 1 : null, key = S.y1 + '|' + S.region + '|' + S.band;
+  if (key === tapeKey) return; tapeKey = key;
+  const l = filtered().filter(i => cur(i) != null).sort((a, b) => cur(b) - cur(a));
+  const item = i => { const d = py != null && at(i, py) != null ? cur(i) - at(i, py) : null;
+    return `<span style="color:${led(cur(i))}"><b>${D.iso3[i]}</b> ${cur(i)} ${d == null ? '' : d > 0 ? `<em class="up">▲${d}</em>` : d < 0 ? `<em class="dn">▼${-d}</em>` : '<em class="flat">■0</em>'}</span>`; };
+  const html = `<span class="tlab">CPI ${S.y1}${py ? ` · vs ${py}` : ''}</span>` + l.map(item).join('');
+  $('tape').innerHTML = html + html;
+  $('tape').style.animationDuration = Math.max(40, l.length * 0.9) + 's';
 }
+function quoteSeries(i) {
+  if (i >= 0) return { sym: D.iso3[i], name: D.name[i], sub: regionName(D.region[i]), v: YEARS.map(y => at(i, y)), se: D.sehist ? D.sehist[i] : YEARS.map(() => null), i };
+  const f = filtered();
+  // Chain-linked average: anchored to the real average in the year shown, and linked year to year by the average
+  // change of countries scored in both years, so a candle never jumps just because the set of scored countries changed.
+  const avgIn = y => { const l = f.filter(j => at(j, y) != null); return l.length ? d3.mean(l, j => at(j, y)) : null; };
+  const step = y => { const l = f.filter(j => at(j, y) != null && at(j, y - 1) != null); return l.length ? d3.mean(l, j => at(j, y) - at(j, y - 1)) : null; };
+  const raw = new Array(YEARS.length).fill(null), k1 = S.y1 - Y0;
+  raw[k1] = avgIn(S.y1);
+  for (let k = k1; k > 0; k--) { const d = step(Y0 + k); raw[k - 1] = raw[k] != null && d != null ? raw[k] - d : avgIn(Y0 + k - 1); }
+  for (let k = k1 + 1; k < YEARS.length; k++) { const d = step(Y0 + k); raw[k] = raw[k - 1] != null && d != null ? raw[k - 1] + d : avgIn(Y0 + k); }
+  const v = raw.map(x => x == null ? null : Math.round(x * 10) / 10), o = null;
+  return { sym: S.region >= 0 ? 'CPI·' + CONFIG.regionCodes[S.region].toUpperCase() : 'CPI·WORLD', name: S.region >= 0 ? `${regionName(S.region)} average` : 'World average', sub: `${f.filter(j => cur(j) != null).length} countries scored in ${S.y1}${S.band >= 0 ? ', grade ' + CONFIG.bands[S.band].grade : ''}`, v, o, se: YEARS.map(() => null), i: -1 };
+}
+const f1 = v => v == null ? '–' : (Math.round(v * 10) / 10).toString();
+function renderQuote() {
+  $('xquote').classList.toggle('compact', $('xquote').clientHeight < 400);
+  const i = hoverQuote >= 0 ? hoverQuote : S.pin, q = quoteSeries(i), R = ranks(S.y1), k1 = S.y1 - Y0, kb = baseYear() - Y0;
+  const v = q.v[k1], prev = k1 > 0 ? q.v[k1 - 1] : null, b = q.v[kb], vals = q.v.filter(x => x != null);
+  const pv = q.o ? q.o[k1] : prev, dPrev = v != null && pv != null ? Math.round((v - pv) * 10) / 10 : null, dBase = v != null && b != null && kb !== k1 ? Math.round((v - b) * 10) / 10 : null;
+  const a = d => d == null ? '' : d > 0 ? `<span class="up">▲ +${d}</span>` : d < 0 ? `<span class="dn">▼ −${-d}</span>` : '<span class="flat">■ 0</span>';
+  let stats;
+  if (q.i >= 0) {
+    const r = D.region[q.i], se = q.se[k1];
+    stats = [[R.rk[q.i] ? `${R.rk[q.i]}/${R.total}` : '–', 'Rank'], [R.rr[q.i] ? `${R.rr[q.i]}/${R.size[r]}` : '–', 'In region'],
+      [v != null ? CONFIG.bands[bandOf(v)].grade : '–', 'Grade'], [`${d3.max(vals)} · ${d3.min(vals)}`, `High · low ${Y0}–${String(Y1).slice(2)}`],
+      [se != null && v != null ? `${Math.round(v - 1.645 * se)}–${Math.round(v + 1.645 * se)}` : '–', 'Likely range'], [Math.round(R.regAvg[r]), 'Region avg']];
+  } else {
+    const f = filtered().filter(j => cur(j) != null);
+    stats = [[f.length, 'Countries'], [f.filter(j => cur(j) < 50).length, 'Below 50'], [f.length ? d3.max(f, cur) : '–', 'Highest'], [f.length ? d3.min(f, cur) : '–', 'Lowest'],
+      [f.filter(j => chg(j) != null && chg(j) > 0).length, `Rose since ${baseYear()}`], [f.filter(j => chg(j) != null && chg(j) < 0).length, `Fell since ${baseYear()}`]];
+  }
+  $('qtop').innerHTML = `<div class="qid"><span class="qsym">${q.sym}</span><span class="qname">${q.name}<small>${q.sub}</small></span>${S.pin >= 0 && hoverQuote < 0 ? '<button class="qx" id="qx" type="button" aria-label="Back to the average">×</button>' : ''}</div>
+    <div class="qline"><span class="qprice" style="color:${v != null && q.i >= 0 ? led(v, 4) : '#fff'}">${f1(v)}</span>
+      <span class="qchg">${dPrev != null ? `${a(dPrev)} <small>vs ${S.y1 - 1}</small>` : ''}${dBase != null ? `<br>${a(dBase)} <small>since ${baseYear()}</small>` : ''}${v == null ? `<small>not scored in ${S.y1}</small>` : ''}</span></div>
+    <div class="qstats">${stats.map(([x, l]) => `<div><b>${x}</b><small>${l}</small></div>`).join('')}</div>`;
+  if ($('qx')) $('qx').onclick = () => { pin(-1); writeUrl(); };
+  drawCandles(q);
+}
+function drawCandles(q) {
+  const el = $('qchart'), W = el.clientWidth, H = el.clientHeight; if (!W || H < 60) { el.innerHTML = ''; return; }
+  const m = { t: 14, r: 46, b: 22, l: 8 }, k1 = S.y1 - Y0;
+  const reg = q.i >= 0 ? YEARS.map(y => ranks(y).regAvg[D.region[q.i]]) : null;
+  const ext = [...q.v.map((v, k) => v != null && q.se[k] != null ? [v - 1.645 * q.se[k], v + 1.645 * q.se[k]] : [v, v]).flat(), ...(reg || [])].filter(x => x != null);
+  const lo = Math.max(0, Math.floor(d3.min(ext) - 3)), hi = Math.min(100, Math.ceil(d3.max(ext) + 3));
+  const x = d3.scaleBand().domain(YEARS).range([m.l, W - m.r]).padding(0.38), y = d3.scaleLinear().domain([lo, hi]).nice(5).range([H - m.b, m.t]);
+  const bw = x.bandwidth(), cx = yr => x(yr) + bw / 2;
+  let s = `<defs><filter id="cg" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  y.ticks(5).forEach(t => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" class="cgrid"/><text x="${W - m.r + 8}" y="${y(t) + 4}" class="cax">${t}</text>`);
+  YEARS.forEach(yr => s += `<text x="${cx(yr)}" y="${H - 5}" class="cax${yr === S.y1 ? ' on' : ''}" text-anchor="middle">${W < 380 ? "'" + String(yr).slice(2) : yr}</text>`);
+  if (S.y0 !== Y0 || isMove()) s += `<rect x="${x(baseYear()) - 4}" y="${m.t - 6}" width="${bw + 8}" height="${H - m.b - m.t + 6}" rx="4" class="cbase"/>`;
+  if (reg) { const p = d3.line().defined(d => d != null).x((d, k) => cx(YEARS[k])).y(d => y(d))(reg); s += `<path d="${p}" class="creg"/><text x="${cx(Y1) + 6}" y="${y(reg.at(-1)) - 6}" class="cregl" text-anchor="end">region avg</text>`; }
+  q.v.forEach((c, k) => {
+    if (c == null) return; const yr = YEARS[k], o = q.o && q.o[k] != null ? q.o[k] : k > 0 && q.v[k - 1] != null ? q.v[k - 1] : c, up = c > o, dn = c < o, fut = k > k1, se = q.se[k];
+    const col = up ? G(84) : dn ? G(52) : G(72), op = fut ? 0.18 : 1;
+    s += `<g opacity="${op}">`;
+    if (se != null) s += `<line x1="${cx(yr)}" x2="${cx(yr)}" y1="${y(c + 1.645 * se)}" y2="${y(c - 1.645 * se)}" stroke="${col}" stroke-width="1.4"/>`;
+    s += up || dn ? `<rect x="${x(yr)}" y="${y(Math.max(o, c))}" width="${bw}" height="${Math.max(2, Math.abs(y(o) - y(c)))}" rx="2" fill="${up ? col : '#03100a'}" stroke="${col}" stroke-width="1.6" ${up && !fut ? 'filter="url(#cg)"' : ''}/>`
+      : `<line x1="${x(yr)}" x2="${x(yr) + bw}" y1="${y(c)}" y2="${y(c)}" stroke="${col}" stroke-width="2.6"/>`;
+    s += `<rect x="${x(yr) - 4}" y="${m.t}" width="${bw + 8}" height="${H - m.b - m.t}" fill="transparent" class="chit" data-k="${k}"/></g>`;
+  });
+  const v = q.v[k1];
+  if (v != null) s += `<line x1="${cx(S.y1)}" x2="${W - m.r + 2}" y1="${y(v)}" y2="${y(v)}" stroke="#fff" stroke-opacity=".4" stroke-dasharray="3,3"/><rect x="${W - m.r + 2}" y="${y(v) - 9}" width="${m.r - 4}" height="18" rx="3" fill="${G(80)}"/><text x="${W - m.r / 2}" y="${y(v) + 4}" text-anchor="middle" class="ctag">${f1(v)}</text>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${q.name}: score by year, ${Y0} to ${Y1}, as candles from the previous year's score to this year's">${s}</svg>`;
+  d3.select(el).selectAll('.chit').on('pointerenter', (e) => { const k = +e.target.dataset.k, c = q.v[k], o = q.o ? q.o[k] : k > 0 ? q.v[k - 1] : null, se = q.se[k];
+    showTip(e, `<div class="tt">${q.name} · ${Y0 + k}</div><table><tr><td>Score</td><td class="n">${f1(c)}</td></tr>${o != null ? `<tr><td>vs ${Y0 + k - 1}</td><td class="n">${sgn(Math.round((c - o) * 10) / 10)}</td></tr>` : ''}${se != null ? `<tr><td>Likely range (90%)</td><td class="n">${Math.round(c - 1.645 * se)}–${Math.round(c + 1.645 * se)}</td></tr>` : ''}${reg ? `<tr><td>Region average</td><td class="n">${f1(reg[k])}</td></tr>` : ''}</table>`); })
+    .on('pointermove', moveTip).on('pointerleave', hideTip)
+    .on('click', (e) => { const k = +e.target.dataset.k; S.y1 = Y0 + k; if (S.y0 >= S.y1) S.y0 = Y0; stopPlay(); update(); });
+}
+function renderHero() {
+  if (!$('xrows')) buildHero();
+  renderTape(); renderBoard(false); renderQuote();
+  $('heroNote').textContent = `Scores run from 0 (highly corrupt) to 100 (very clean). Each candle is one year: from the previous year's score to this one, filled when it rose, hollow when it fell; the wick is the 90% likely range. Hover a row to chart it, click to keep it.`;
+}
+function highlight(fn) { d3.selectAll('#xrows .xrow').classed('dim', function () { return fn ? !fn(+this.dataset.i) : false; }); }
 
 // sparkline (svg string) for a country, with its region's average
 function spark(i, w, h, opts = {}) {
@@ -348,32 +374,16 @@ function tipHtml(i) {
   if (s == null) return `<div class="tt">${D.name[i]}</div><div class="pill">${regionName(r)}</div><div style="color:var(--text-2);margin-top:4px">Not scored in ${S.y1}.</div>${spark(i, 220, 70)}`;
   const vs = Math.round(s - R.regAvg[r]);
   return `<div class="pill">${regionName(r)}</div><div class="tt" style="font-size:14px">${D.name[i]} <span style="margin-left:auto;font-size:18px;color:#fff">${s}</span></div>
-    <table><tr><td>Clarity</td><td class="n">${CONFIG.bands[bandOf(s)].name}</td></tr>
+    <table><tr><td>Grade</td><td class="n">${CONFIG.bands[bandOf(s)].grade}</td></tr>
     <tr><td>Rank, ${S.y1}</td><td class="n">${R.rk[i]} of ${R.total}</td></tr>
     <tr><td>In region</td><td class="n">${R.rr[i]} of ${R.size[r]}</td></tr>
     <tr><td>vs region average</td><td class="n">${sgn(vs)}</td></tr>
     ${c != null && baseYear() !== S.y1 ? `<tr><td>Since ${baseYear()}</td><td class="n">${sgn(c)}</td></tr>` : ''}</table>${spark(i, 230, 72, { legend: true })}`;
 }
 function pin(i) {
-  S.pin = i; $('findSel').value = i; $('f_find').classList.toggle('on', i >= 0);
-  d3.select('#hero').selectAll('g.pane').classed('pinned', j => j === i);
-  if (i >= 0) { showCard(i); d3.select('#hero').selectAll('g.pane').filter(j => j === i).raise(); } else $('card').hidden = true;
-  refreshOptions();
-}
-function showCard(i) {
-  const s = cur(i), R = ranks(S.y1), r = D.region[i], c = $('card');
-  const ci = S.y1 === Y1 && D.se[i] ? [Math.round(D.score[i] - 1.645 * D.se[i]), Math.round(D.score[i] + 1.645 * D.se[i])] : null;
-  const ch = YEARS.map(y => at(i, y)).filter(v => v != null);
-  c.innerHTML = `<button class="x" type="button" aria-label="Close">×</button><div class="pill" style="font:700 10px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-hi)">${regionName(r)}</div><h4>${D.name[i]}</h4>
-    ${s == null ? `<div class="meta">Not scored in ${S.y1}.</div>` : `<div class="score"><b>${s}</b><span>/ 100 · ${CONFIG.bands[bandOf(s)].name.toLowerCase()} glass</span></div>
-    <table><tr><td>Rank in ${S.y1}</td><td class="n">${R.rk[i]} of ${R.total}</td></tr>
-    <tr><td>Rank in ${regionName(r)}</td><td class="n">${R.rr[i]} of ${R.size[r]}</td></tr>
-    <tr><td>Region average</td><td class="n">${Math.round(R.regAvg[r])}</td></tr>
-    ${ci ? `<tr><td>Likely range (90%)</td><td class="n">${ci[0]}–${ci[1]}</td></tr>` : ''}
-    ${ch.length > 1 ? `<tr><td>Lowest, highest since ${Y0}</td><td class="n">${d3.min(ch)}, ${d3.max(ch)}</td></tr>` : ''}</table>`}
-    ${spark(i, 262, 92, { legend: true })}
-    <div class="meta">Esc or click the map to close.</div>`;
-  c.hidden = false; c.querySelector('.x').onclick = () => { pin(-1); writeUrl(); };
+  S.pin = i; hoverQuote = -1;
+  if (i >= 0) { const l = boardList(), k = l.indexOf(i); if (k >= 0) page = Math.floor(k / perPage()); }
+  refreshOptions(); renderBoard(false); renderQuote();
 }
 
 // ---------- dock: years, with the average score as a sparkline ----------
@@ -386,14 +396,14 @@ function renderDock() {
   const svg = d3.select(el).selectAll('svg').data([0]).join('svg').attr('viewBox', `0 0 ${W} ${H}`);
   const inR = yr => yr >= S.y0 && yr <= S.y1;
   svg.selectAll('rect.rng').data([0]).join('rect').attr('class', 'rng').attr('x', x(S.y0)).attr('width', x(S.y1) + x.bandwidth() - x(S.y0)).attr('y', 1).attr('height', H - 2).attr('rx', 6)
-    .attr('fill', 'var(--accent-s)').attr('fill-opacity', S.measure === 'change' ? 0.12 : 0.05).attr('stroke', 'var(--accent-s)').attr('stroke-opacity', S.measure === 'change' ? 0.6 : 0.2);
+    .attr('fill', 'var(--accent-s)').attr('fill-opacity', isMove() ? 0.12 : 0.05).attr('stroke', 'var(--accent-s)').attr('stroke-opacity', isMove() ? 0.6 : 0.2);
   const g = svg.selectAll('g.yr').data(YEARS).join(en => { const g = en.append('g').attr('class', 'yr'); g.append('rect').attr('class', 'hit'); g.append('rect').attr('class', 'bar'); g.append('text'); return g; });
   g.select('rect.hit').attr('x', d => x(d)).attr('width', x.bandwidth()).attr('y', 0).attr('height', H).attr('fill', 'transparent');
   g.select('rect.bar').attr('x', d => x(d) + x.bandwidth() * 0.3).attr('width', x.bandwidth() * 0.4).attr('rx', 2)
     .attr('y', (d, k) => avg[k][1] != null ? y(avg[k][1]) : H - 14).attr('height', (d, k) => avg[k][1] != null ? H - 14 - y(avg[k][1]) : 0)
-    .attr('fill', d => d === S.y1 ? 'var(--accent-s)' : inR(d) && S.measure === 'change' ? 'var(--accent-hi)' : '#2c3a46')
+    .attr('fill', d => d === S.y1 ? 'var(--accent-s)' : inR(d) && isMove() ? 'var(--accent-hi)' : '#1f3a2a')
     .style('filter', d => d === S.y1 ? 'drop-shadow(0 0 5px var(--accent-s))' : null);
-  g.select('text').attr('x', d => x(d) + x.bandwidth() / 2).attr('y', H - 2).attr('text-anchor', 'middle').classed('on', d => d === S.y1 || (S.measure === 'change' && d === S.y0)).text(d => (W < 420 ? "'" + String(d).slice(2) : d));
+  g.select('text').attr('x', d => x(d) + x.bandwidth() / 2).attr('y', H - 2).attr('text-anchor', 'middle').classed('on', d => d === S.y1 || (isMove() && d === S.y0)).text(d => (W < 420 ? "'" + String(d).slice(2) : d));
   g.on('pointerenter', (e, d) => { const k = d - Y0; showTip(e, `<div class="tt">${d}</div><table><tr><td>Average score</td><td class="n">${avg[k][1] != null ? avg[k][1].toFixed(1) : '–'}</td></tr><tr><td>Countries scored</td><td class="n">${f.filter(i => at(i, d) != null).length}</td></tr></table>`); })
     .on('pointermove', moveTip).on('pointerleave', hideTip);
   // click a year to show it; drag across years to compare two (Change)
@@ -403,12 +413,12 @@ function renderDock() {
     .on('pointerup', e => {
       if (start == null) return; const end = yrAt(e);
       if (end === start) { S.y1 = end; if (S.y0 >= S.y1) S.y0 = Y0; }
-      else { S.y0 = Math.min(start, end); S.y1 = Math.max(start, end); S.measure = 'change'; }
+      else { S.y0 = Math.min(start, end); S.y1 = Math.max(start, end); if (!isMove()) S.tab = 'up'; page = 0; }
       start = null; if (story) endStory(); stopPlay(); update();
     });
   svg.on('dblclick', () => { S.y0 = Y0; S.y1 = Y1; update(); });
-  $('yearText').textContent = S.measure === 'change' ? `${baseYear()} → ${S.y1}` : S.y1;
-  $('yearHint').textContent = S.measure === 'change' ? 'drag to compare two years' : 'click a year · drag to compare';
+  $('yearText').textContent = isMove() ? `${baseYear()} → ${S.y1}` : S.y1;
+  $('yearHint').textContent = isMove() ? 'drag to compare two years' : 'click a year · drag to compare';
 }
 
 // ---------- supporting charts (theme-aware shades of the same hue) ----------
@@ -422,8 +432,8 @@ function renderTop() {
   const n = Math.min(10, Math.ceil(f.length / 2)), top = f.slice(0, n), bot = f.slice(-Math.min(10, f.length - n)).reverse();
   const R = ranks(S.y1), rh = 23, H = 30 + Math.max(top.length, bot.length) * rh;
   const [svg, W] = svgFor('topChart', H), colW = (W - 24) / 2;
-  $('topHint').textContent = `The ${n} highest and ${bot.length} lowest scores in ${S.y1}${S.region >= 0 ? ' in ' + regionName(S.region) : ''}. Click a bar to read the country's card.`;
-  [[top, 0, 'Clearest'], [bot, colW + 24, 'Most clouded']].forEach(([list, x0, head]) => {
+  $('topHint').textContent = `The ${n} highest and ${bot.length} lowest scores in ${S.y1}${S.region >= 0 ? ' in ' + regionName(S.region) : ''}. Click a bar to chart the country above.`;
+  [[top, 0, 'Highest'], [bot, colW + 24, 'Lowest']].forEach(([list, x0, head]) => {
     const g = svg.append('g').attr('transform', `translate(${x0},0)`), lw = Math.min(150, colW * 0.5), x = d3.scaleLinear().domain([0, 100]).range([0, colW - lw - 30]);
     g.append('text').attr('class', 'bold').attr('y', 12).text(head);
     list.forEach((i, k) => {
@@ -486,7 +496,7 @@ function renderMoves() {
 }
 
 function renderTrend() {
-  const f = filtered('region'), H = 260, m = { t: 12, r: 150, b: 22, l: 30 };
+  const f = filtered('region'), H = 260, m = { t: 12, r: 150, b: 22, l: 36 };
   const [svg, W] = svgFor('trendChart', H);
   const series = REG_ORDER.map(r => ({ r, v: YEARS.map(y => { const l = f.filter(i => D.region[i] === r && at(i, y) != null); return [y, l.length ? d3.mean(l, i => at(i, y)) : null]; }) })).filter(s => s.v.some(d => d[1] != null));
   if (!series.length) return emptyIn('trendChart', 'No country matches these filters.');
@@ -527,33 +537,37 @@ function buildScenes() {
   const list = arr => arr.map(i => `${D.name[i]} (${sgn(ch(i))})`);
   const next = v => { const l = sorted.map(sc).filter(s => s < v); return l[0]; };
   const second = next(hi), lowUp = sorted.map(sc).filter(s => s > lo).reverse();
+  const w12 = Math.round(ranks(Y0).avg), iso = c => D.iso3.indexOf(c), first = l => l[0];
+  const dnk = iso('DNK'), lowest = all.filter(i => sc(i) === lo && at(i, Y0) != null)[0] ?? all.find(i => sc(i) === lo);
+  const st = (tab, pin) => ({ tab, pin, y0: Y0, y1: Y1, region: -1, band: -1 });
   return [
-    { big: fmt(D.n), small: 'countries', title: `${D.n} panes of glass`, body: `Each pane is a country. The clearer and brighter the glass, the cleaner experts and business people judge its public sector to be, from 0 (highly corrupt) to 100 (very clean). The world average in 2020 was <b>${Math.round(R.avg)}</b>.`, hl: null, state: { measure: 'score', y0: Y0, y1: Y1 } },
-    { big: fmt(below.length), small: 'score below 50', title: `${below.length === Math.round(D.n * 2 / 3) ? 'Two in three' : 'More than two in three'} are clouded`, body: `<b>${below.length}</b> of ${D.n} countries (${Math.round(below.length / D.n * 100)}%) score below 50. For most of the world's people, the glass between them and those who govern them is frosted.`, hl: i => sc(i) < 50, state: { measure: 'score', y0: Y0, y1: Y1 } },
-    { big: String(hi), small: who(hi).join(' · '), title: 'The clearest glass', body: `<b>${who(hi).join(' and ')}</b> lead with ${hi}, followed by ${who(second).join(', ').replace(/, ([^,]*)$/, ' and $1')} (${second}). Western Europe & EU averages <b>${ra(0)}</b>, the highest of any region.`, hl: i => sc(i) >= top10, state: { measure: 'score', y0: Y0, y1: Y1 } },
-    { big: String(lo), small: who(lo).join(' · '), title: 'Where the glass is darkest', body: `<b>${who(lo).join(' and ')}</b> score ${lo}, then ${who(lowUp[0]).join(' and ')} (${lowUp[0]}) and ${who(lowUp[1]).join(' and ')} (${lowUp[1]}). Sub-Saharan Africa averages <b>${ra(5)}</b>. A low score describes how a public sector is seen, not the people who live with it, and who often pay its price.`, hl: i => sc(i) <= bot10, state: { measure: 'score', y0: Y0, y1: Y1 } },
-    { big: `${up.length} · ${dn.length}`, small: 'clearer · cloudier', title: `Clearer and cloudier since ${Y0}`, body: `Between ${Y0} and ${Y1}, <b>${up.length}</b> countries grew clearer by ${CONFIG.moveMin} points or more, led by ${list(up.slice(0, 3)).join(', ')}. <b>${dn.length}</b> clouded over, including ${list(dn.slice(-3).reverse()).join(', ')}. Most moved only a little.`, hl: i => { const c = chg(i); return c != null && Math.abs(c) >= CONFIG.moveMin; }, state: { measure: 'change', y0: Y0, y1: Y1 } },
-    { big: '↻', small: 'your turn', title: 'Look through the glass', body: 'Press ▶ to watch eight years of scores clear and cloud, switch to <b>Change</b>, focus a region, or find a country and read its card.', hl: null, state: { measure: 'score', y0: Y0, y1: Y1 } }
+    { big: String(Math.round(R.avg)), small: 'world average', title: `${D.n} countries on one board`, body: `Each row is a country's public sector, scored by experts and business people from 0 (highly corrupt) to 100 (very clean). The world average in ${Y1} was <b>${Math.round(R.avg)}</b>${w12 === Math.round(R.avg) ? `, exactly where it stood in ${Y0}: eight years without a real move.` : `, against ${w12} in ${Y0}: barely a flicker in eight years.`}`, hl: null, state: st('top', -1) },
+    { big: fmt(below.length), small: 'score below 50', title: `${below.length === Math.round(D.n * 2 / 3) ? 'Two in three' : 'More than two in three'} trade below 50`, body: `<b>${below.length}</b> of ${D.n} countries (${Math.round(below.length / D.n * 100)}%) score below 50. Behind each low score are people who pay for it: in bribes, in lost services, in trust.`, hl: i => sc(i) < 50, state: st('bottom', -1) },
+    { big: String(hi), small: who(hi).join(' · '), title: 'Top of the board', body: `<b>${who(hi).join(' and ')}</b> lead with ${hi}, followed by ${who(second).join(', ').replace(/, ([^,]*)$/, ' and $1')} (${second}). Even the leader's candles wobble: Denmark scored ${at(dnk, Y0)} in ${Y0}. Western Europe & EU averages <b>${ra(0)}</b>, the highest region.`, hl: i => sc(i) >= top10, state: st('top', dnk) },
+    { big: String(lo), small: who(lo).join(' · '), title: 'Bottom of the board', body: `<b>${who(lo).join(' and ')}</b> score ${lo}, then ${who(lowUp[0]).join(' and ')} (${lowUp[0]}) and ${who(lowUp[1]).join(' and ')} (${lowUp[1]}). Sub-Saharan Africa averages <b>${ra(5)}</b>. A low score describes how a public sector is seen, not the people who live with it.`, hl: i => sc(i) <= bot10, state: st('bottom', lowest) },
+    { big: `${up.length} · ${dn.length}`, small: 'rose · fell 4+', title: `Risers and fallers since ${Y0}`, body: `<b>${up.length}</b> countries rose by ${CONFIG.moveMin} points or more, led by ${list(up.slice(0, 3)).join(', ')}. <b>${dn.length}</b> fell as far, including ${list(dn.slice(-3).reverse()).join(', ')}. Most moved only a little.`, hl: i => { const c = chg(i); return c != null && Math.abs(c) >= CONFIG.moveMin; }, state: st('up', first(up)) },
+    { big: '▶', small: 'your turn', title: 'Open the trading floor', body: 'Press ▶ to replay eight years of scores, sort by <b>Risers</b> or <b>Fallers</b>, drag across two years in the dock to compare them, focus a region, or hover any row to chart it.', hl: null, state: st('top', -1) }
   ];
 }
-function startStory() { stopPlay(); SCENES = buildScenes(); story = { k: 0 }; S.region = -1; S.band = -1; $('storyBtn').setAttribute('aria-pressed', 'true'); showScene(); }
+function startStory() { stopPlay(); SCENES = buildScenes(); story = { k: 0 }; $('storyBtn').setAttribute('aria-pressed', 'true'); showScene(); }
 function showScene() {
   const sc = SCENES[story.k], el = $('story');
-  Object.assign(S, sc.state); storyHL = sc.hl;
+  Object.assign(S, sc.state); storyHL = sc.hl; hoverQuote = -1; page = 0;
+  if (S.pin >= 0 && $('xrows')) { const k = boardList().indexOf(S.pin); if (k >= 0) page = Math.floor(k / perPage()); }
   el.innerHTML = `<div class="big"><b>${sc.big}</b><small>${sc.small}</small></div><div class="step">Story · ${story.k + 1} of ${SCENES.length}</div><h3>${sc.title}</h3><p>${sc.body}</p>
     <div class="nav"><button class="primary" id="sNext" type="button">${story.k < SCENES.length - 1 ? 'Next ›' : 'Explore'}</button><button id="sSkip" type="button">${story.k < SCENES.length - 1 ? 'Skip' : 'Close'}</button></div>
     <div class="bars">${SCENES.map((_, k) => `<i class="${k <= story.k ? 'done' : ''}"></i>`).join('')}</div>`;
   el.classList.add('on'); $('stage').classList.add('storying'); $('storyLabel').textContent = `Story ${story.k + 1}/${SCENES.length}`;
   $('sNext').onclick = () => { if (story.k < SCENES.length - 1) { story.k++; showScene(); } else endStory(); };
   $('sSkip').onclick = endStory;
-  layoutCache = null; renderAll();
+  renderAll();
 }
-function endStory() { story = null; storyHL = null; $('story').classList.remove('on'); $('stage').classList.remove('storying'); $('storyBtn').setAttribute('aria-pressed', 'false'); $('storyLabel').textContent = 'Watch the story'; layoutCache = null; renderAll(); writeUrl(); }
+function endStory() { story = null; storyHL = null; S.pin = -1; $('story').classList.remove('on'); $('stage').classList.remove('storying'); $('storyBtn').setAttribute('aria-pressed', 'false'); $('storyLabel').textContent = 'Watch the story'; renderAll(); writeUrl(); }
 function stopPlay() { if (playing) { clearInterval(playing); playing = null; $('play').textContent = '▶'; } }
 function togglePlay() {
   if (playing) { stopPlay(); writeUrl(); return; }
   if (story) endStory();
-  if (S.y1 >= Y1) S.y1 = S.measure === 'change' ? S.y0 + 1 : Y0;
+  if (S.y1 >= Y1) S.y1 = isMove() ? S.y0 + 1 : Y0;
   $('play').textContent = '❚❚'; renderAll();
   playing = setInterval(() => { if (S.y1 >= Y1) { stopPlay(); writeUrl(); return; } S.y1++; renderAll(); }, 900);
 }
@@ -561,9 +575,9 @@ function togglePlay() {
 // ---------- table + CSV ----------
 function tableRows() {
   const R = ranks(S.y1), b = baseYear();
-  return filtered().sort((p, q) => (cur(q) ?? -1) - (cur(p) ?? -1)).map(i => [R.rk[i] ?? '', D.name[i], D.iso3[i], regionName(D.region[i]), cur(i) ?? '', cur(i) != null ? CONFIG.bands[bandOf(cur(i))].name : '', chg(i) ?? '', ...YEARS.map(y => at(i, y) ?? '')]);
+  return filtered().sort((p, q) => (cur(q) ?? -1) - (cur(p) ?? -1)).map(i => [R.rk[i] ?? '', D.name[i], D.iso3[i], regionName(D.region[i]), cur(i) ?? '', cur(i) != null ? CONFIG.bands[bandOf(cur(i))].grade : '', chg(i) ?? '', ...YEARS.map(y => at(i, y) ?? '')]);
 }
-const tableHead = () => ['Rank', 'Country', 'ISO3', 'Region', `Score ${S.y1}`, 'Clarity', `Change since ${baseYear()}`, ...YEARS.map(String)];
+const tableHead = () => ['Rank', 'Country', 'ISO3', 'Region', `Score ${S.y1}`, 'Grade', `Change since ${baseYear()}`, ...YEARS.map(String)];
 function openTable() {
   const rows = tableRows();
   $('tableTitle').textContent = `${rows.length} countries, ${S.y1}`;
@@ -592,8 +606,9 @@ function readUrl() {
   const rg = (p.get('region') || '').toLowerCase();
   if (rg) { let k = CONFIG.regionCodes.indexOf(rg); if (k < 0) k = D.dict.region.findIndex(x => x.toLowerCase() === rg); if (k >= 0) S.region = k; }
   const bd = (p.get('band') || '').toLowerCase();
-  if (bd) { const k = CONFIG.bands.findIndex(b => b.name.toLowerCase() === bd || b.name.toLowerCase().split(' ')[0] === bd); if (k >= 0) S.band = k; }
-  if (['score', 'change'].includes(p.get('measure'))) S.measure = p.get('measure');
+  if (bd) { const old = ['crystal', 'clear', 'hazy', 'frosted', 'clouded', 'opaque'], k = CONFIG.bands.findIndex((b, j) => b.grade.toLowerCase() === bd || old[j] === bd); if (k >= 0) S.band = k; }
+  if (p.get('measure') === 'change') S.tab = 'up';
+  if (TABS.some(t => t.k === p.get('board'))) S.tab = p.get('board');
   const c = (p.get('country') || '').toLowerCase();
   if (c) { const k = d3.range(D.n).find(i => D.iso3[i].toLowerCase() === c || D.name[i].toLowerCase() === c); if (k != null) S.pin = k; }
   if (['dark', 'light'].includes(p.get('theme'))) S.theme = p.get('theme');
@@ -608,8 +623,8 @@ function writeUrl() {
   if (S.y1 !== Y1) p.set('year', S.y1);
   if (S.y0 !== Y0) p.set('base', S.y0);
   if (S.region >= 0) p.set('region', CONFIG.regionCodes[S.region]);
-  if (S.band >= 0) p.set('band', CONFIG.bands[S.band].name.toLowerCase().split(' ')[0]);
-  if (S.measure !== 'score') p.set('measure', S.measure);
+  if (S.band >= 0) p.set('band', CONFIG.bands[S.band].grade.toLowerCase());
+  if (S.tab !== 'top') p.set('board', S.tab);
   if (S.pin >= 0) p.set('country', D.iso3[S.pin]);
   if (S.theme !== 'dark') p.set('theme', S.theme);
   if (HUE.h !== CONFIG.hue.h) p.set('hue', HUE.h);
