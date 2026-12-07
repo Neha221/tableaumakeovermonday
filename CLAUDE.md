@@ -98,3 +98,34 @@ Folder: `weeks/2026-11-30-himalaya-deaths/` (moved from `himalaya-deaths/`, whic
   - In Playwright, hover was blocked by elements on top. Move the mouse to bounding-box coordinates instead. `selectOption` with a regex fails, so set `.value` and dispatch `change`.
   - A Python `R = s.replace` alias silently kept only the last replacement. Use a function that mutates the string and asserts the target exists.
   - Bash heredocs containing `.remove()` can be blocked. Write files with the editor tools instead.
+
+## Week 49: flight delays ("When the Sky Went Quiet")
+
+Folder: `weeks/2026-12-07-flight-delays/`. Data: FlightAware workbook (`data/source/airline-delays-flightaware.xlsx`), 11–14 November 2026. Sheets: worldwide/US totals per day, plus per day the 100 airlines, 100 departure airports and 100 arrival airports with the most cancellations. The story is the nationwide US ground stop on Friday 13 November (more than four hours, after an air traffic control equipment fault): cancellations went from 1,724 on Thursday to 9,938 on Friday (93% US), and delays peaked on Saturday (26,880).
+
+### What we built
+
+- **Hero, two layouts (the owner picked option "D": both):**
+  - *The wall*: four day columns of plane marks, each plane a fixed number of flights (10 cancelled flights unfiltered). Clicking a day's name (or one day in the dock) regroups the planes by airline for that day. Measure toggle: cancelled or delayed.
+  - *Late or cancelled*: airline-days placed by share delayed vs share cancelled (sqrt y), sized by estimated flights, with lines following the 12 largest airlines day to day.
+- *Departures board* (the owner's idea, added after the first preview; then the owner asked for **this style only**, so the wall and scatter were removed and the board became the sole hero): a split-flap airport TV listing airline-days or airport-days for the chosen days, most first, auto-paging every 7 s with a flap animation. It is always a dark screen, even in the light theme, with text in light steps of the week's hue (`--board-hi`, `--board-num`).
+- Dock: story, play (days build up cumulatively), day brush where a click selects one day.
+- Story: ordinary Wednesday → Friday the 13th → who stayed on the ground → the regional airlines → Saturday late not cancelled → explore. Scenes set layout and days.
+- Supporting charts: worldwide totals by day (US vs elsewhere), hardest-hit airlines (count and share), share cancelled for the six largest airlines by day, busiest airports (departing/arriving).
+- Region and airline type are assigned by hand in `prep.py` (three carriers with unknown home base go under "Middle East, Africa & other", noted in the footer).
+
+### Lessons
+
+- **The owner's own idea won.** After seeing three views the owner asked for the airport-board style only, uniform KPI cards, and "other chart types as tooltips". Tooltips now carry mini bar charts, a cancelled/late/on-time split bar and a top-5 list. Expect the owner to prefer one strong themed view over several layouts.
+- **"Let the animation be like how letters flip on the board":** random-letter scrambling wasn't enough. Tiles are now four halves (static top/bottom plus two flaps) and each step folds the top flap down and drops the bottom one (Web Animations API, no reflow), walking through the character drum from the old letter to the new one, capped at 6 steps, staggered by row and column. New pages flip from the letters already showing.
+- **"Change the look and feel, especially the top KPI board":** every data surface became a dark airport screen in both themes (`.screen` class resets the colour variables; `pal()` always uses the dark ramp). The four KPI cards became one summary board with a header, day-range clock, uppercase labels, flap digits and a worldwide/context line per cell. Light theme now only lightens the page around the screens.
+- **Label counts by what they count.** The owner read the board's "FLIGHTS 62 / LATE 193" for China Eastern as wrong; the numbers matched the source (62 cancelled, 193 delayed on Wed 11), but "FLIGHTS" looked like total flights. Headers now say CANCELLED / % CANC. / LATE (swapped in Delayed mode).
+- **A story card over a table hides the rows it explains:** the story is a banner between the chart bar and the board.
+
+- **Proposing before building worked again:** a decision card with four hero options and a recommendation got an answer ("LETS DO D") within minutes. Option letters: the owner refers to card options by letter (A–D), so number or letter them consistently.
+- **Aggregated data has no "person" mark.** A unit chart (one plane = N flights) kept the human scale. Pick N per view and say it under the chart.
+- **Few categories need spread shades:** three airline types on adjacent lightness steps were indistinguishable on 8 px planes. Use steps 0, 2, 4 (now in SKILLS.md §3).
+- **The first scatter had 399 points and every trail:** unreadable. Fade earlier days and draw trails only for the largest airlines.
+- **`view=hero` at 1000×620 hid the dock below the fold.** Size the hero from the viewport in hero-only mode (`calc(100vh - 318px)`).
+- **Story card placement:** at the bottom-left it covered the column it was highlighting. Put it top-left and move other controls (the "All days" button) to the right.
+- Artifacts can't be published from `/tmp`: copy preview files under `/home/user` first.
