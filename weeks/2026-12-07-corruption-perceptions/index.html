@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Through the Glass: Corruption Perceptions Index 2020</title>
-<meta name="description" content="180 countries as panes of glass: the clearer the pane, the cleaner its public sector is seen to be. Transparency International's Corruption Perceptions Index 2020, rebuilt as an interactive data app.">
-<link rel="stylesheet" href="style.css?v=1">
+<title>The Integrity Exchange: Corruption Perceptions Index 2020</title>
+<meta name="description" content="180 countries on one trading-floor board: a ticker, a leaderboard and a candlestick chart for every country's CPI score, 2012–2020. Transparency International's Corruption Perceptions Index 2020, rebuilt as an interactive data app.">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div class="viz-root">
   <header class="masthead">
     <div class="titleblock">
       <p class="kicker">Corruption Perceptions Index 2020 · 180 countries</p>
-      <h1 id="title">Through the Glass</h1>
+      <h1 id="title">The Integrity Exchange</h1>
       <p class="sub" id="subtitle"></p>
     </div>
     <div class="kpis screen" id="kpis" role="group" aria-label="Summary for the chosen year and filters"></div>
@@ -28,10 +28,6 @@
 
   <section class="stage screen" id="stage">
     <div class="chartbar">
-      <div class="seg" id="measureSeg" role="group" aria-label="Show">
-        <button type="button" data-v="score">Score</button>
-        <button type="button" data-v="change">Change</button>
-      </div>
       <div class="legend" id="legend"></div>
     </div>
     <div class="story" id="story" role="dialog" aria-live="polite"></div>
@@ -43,7 +39,6 @@
       <div class="yearread"><b id="yearText"></b><small id="yearHint">click a year · drag for a range</small></div>
     </div>
     <p class="note" id="heroNote"></p>
-    <aside class="card" id="card" hidden></aside>
   </section>
 
   <p class="insight" id="insight"></p>
@@ -51,17 +46,17 @@
   <h2 class="deeper">Looking closer</h2>
   <section class="grid2">
     <article class="panel">
-      <h2>Who sees the clearest glass, and who the most clouded?</h2>
-      <p class="hint" id="topHint">The ten highest and ten lowest scores in the current filters. Click a bar to read the country's card.</p>
+      <h2>Who leads the board, and who trails it?</h2>
+      <p class="hint" id="topHint">The ten highest and ten lowest scores in the current filters. Click a bar to chart the country above.</p>
       <div id="topChart"></div>
     </article>
     <article class="panel">
       <h2>How does each region compare?</h2>
-      <p class="hint">Each dot is a country; the bright tick is the regional average. Click a region to focus the map on it.</p>
+      <p class="hint">Each dot is a country; the bright tick is the regional average. Click a region to focus the board on it.</p>
       <div id="regionChart"></div>
     </article>
     <article class="panel">
-      <h2>Who grew clearer, and who clouded over?</h2>
+      <h2>Who rose, and who fell?</h2>
       <p class="hint" id="moveHint">Largest rises and falls between the two years in the dock.</p>
       <div id="moveChart"></div>
     </article>
@@ -78,6 +73,6 @@
 <dialog id="tableDlg"><form method="dialog"><h3 id="tableTitle">Scores</h3><div id="tableWrap"></div><button>Close</button></form></dialog>
 <div class="tip" id="tip" role="tooltip"></div>
 <script src="vendor/d3.min.js"></script>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
