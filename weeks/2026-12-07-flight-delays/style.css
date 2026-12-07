@@ -211,3 +211,19 @@ html.hero-only .kpi { padding: 6px 10px; } html.hero-only .kpi .v i.f { height: 
 .mlb { height: 7px; background: var(--line); border-radius: 4px; overflow: hidden; } .mlb i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
 .mlv { text-align: right; font-variant-numeric: tabular-nums; }
 .tip .meta { font-size: 11px; margin-top: 2px; }
+
+/* ---- v4: mechanical split-flap tiles (board + KPI cards) ---- */
+.board i.f, .kpi .v i.f { position: relative; perspective: calc(var(--th, 28px) * 4); background: #0b0e13; box-shadow: 0 1px 0 rgba(0,0,0,.7); }
+.board i.f { --th: var(--ch); }
+.kpi .v i.f { --th: 28px; } html.hero-only .kpi .v i.f { --th: 22px; }
+i.f .h { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; display: block; backface-visibility: hidden; }
+i.f .t, i.f .ft { top: 0; border-radius: 2px 2px 0 0; background: linear-gradient(#1f2630, #1a2029); transform-origin: 50% 100%; }
+i.f .b, i.f .fb { bottom: 0; border-radius: 0 0 2px 2px; background: linear-gradient(#171c24, #1b212a); transform-origin: 50% 0; }
+i.f .ft, i.f .fb { z-index: 2; }
+i.f .fb { transform: rotateX(0deg); }
+i.f .h s { display: flex; align-items: center; justify-content: center; height: var(--th); text-decoration: none; }
+i.f .b s, i.f .fb s { transform: translateY(-50%); }
+i.f::after { content: ''; position: absolute; left: 0; right: 0; top: calc(50% - .5px); height: 1px; background: rgba(0,0,0,.75); z-index: 3; pointer-events: none; }
+.board i.f.st { animation: none; }
+.board i.f.st s { animation: blink 2.4s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) { .board i.f.st s { animation: none; } }

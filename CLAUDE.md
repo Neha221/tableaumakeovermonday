@@ -117,6 +117,7 @@ Folder: `weeks/2026-12-07-flight-delays/`. Data: FlightAware workbook (`data/sou
 ### Lessons
 
 - **The owner's own idea won.** After seeing three views the owner asked for the airport-board style only, uniform KPI cards, and "other chart types as tooltips". Tooltips now carry mini bar charts, a cancelled/late/on-time split bar and a top-5 list. Expect the owner to prefer one strong themed view over several layouts.
+- **"Let the animation be like how letters flip on the board":** random-letter scrambling wasn't enough. Tiles are now four halves (static top/bottom plus two flaps) and each step folds the top flap down and drops the bottom one (Web Animations API, no reflow), walking through the character drum from the old letter to the new one, capped at 6 steps, staggered by row and column. New pages flip from the letters already showing.
 - **A story card over a table hides the rows it explains:** the story is a banner between the chart bar and the board.
 
 - **Proposing before building worked again:** a decision card with four hero options and a recommendation got an answer ("LETS DO D") within minutes. Option letters: the owner refers to card options by letter (A–D), so number or letter them consistently.

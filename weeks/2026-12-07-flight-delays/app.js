@@ -172,9 +172,11 @@ function renderKpis() {
     c.querySelector('.l').textContent = l;
     if (vEl.dataset.t === t) return;
     vEl.dataset.t = t;
-    vEl.innerHTML = [...t].map(ch => `<i class="f" data-c="${ch === ' ' ? '' : ch}">${ch === ' ' ? '' : ch}</i>`).join('');
+    const old = vEl.dataset.o || ' '.repeat(t.length);
+    vEl.dataset.o = t;
+    vEl.innerHTML = [...t].map((ch, q) => tile(ch, old[q] || ' ')).join('');
     vEl.setAttribute('aria-label', v);
-    flap([...vEl.querySelectorAll('i.f')], 'kpi' + k);
+    flipTiles([[...vEl.querySelectorAll('i.f')]], 'kpi' + k);
   });
   const t = totalsIn(S.d0, S.d1), filtered = CONFIG.dims.some(d => S.f[d.key] >= 0);
   let listed = 0; for (let i = 0; i < D.n; i++) if (D.day[i] >= S.d0 && D.day[i] <= S.d1) listed += D.canc[i];
@@ -206,19 +208,52 @@ function renderLegend() {
 // ---------- HERO ----------
 // ---------- DEPARTURES BOARD: split-flap rows for the chosen days ----------
 const REG_CODE = ['USA', 'CAN', 'LAT', 'EUR', 'ASP', 'MEA'];
-const FLAP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 let boardTimer = null, boardPage = 0, boardSig = '';
-const flapTimers = {};
-function flap(cells, key) {
-  clearInterval(flapTimers[key]);
-  if (reduced) return;
-  cells = cells.filter(c => c.dataset.c);
-  cells.forEach((c, k) => { c._n = 3 + (k % 7) + Math.floor(Math.random() * 4); c.classList.add('go'); });
-  flapTimers[key] = setInterval(() => {
-    let busy = 0;
-    cells.forEach(c => { if (c._n > 0) { busy++; c._n--; c.textContent = c._n ? FLAP[(Math.random() * FLAP.length) | 0] : c.dataset.c; if (!c._n) c.classList.remove('go'); } });
-    if (!busy) { clearInterval(flapTimers[key]); delete flapTimers[key]; }
-  }, 55);
+// Split-flap engine: each tile has a static top and bottom half plus two flaps. A step folds the top flap
+// down (showing the next letter behind it), then drops the bottom flap into place, like a Solari board.
+const DRUM = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,%'-/&·";
+const escC = c => c === '&' ? '&amp;' : c === "'" ? '&#39;' : c === '"' ? '&quot;' : c;
+function tile(to, from = ' ', cls = '', style = '') {
+  const f = from === ' ' ? '' : escC(from);
+  return `<i class="f${cls ? ' ' + cls : ''}"${style} data-c="${escC(to)}" data-f="${escC(from)}"><b class="h t"><s>${f}</s></b><b class="h b"><s>${f}</s></b><b class="h ft"><s>${f}</s></b><b class="h fb"><s>${f}</s></b></i>`;
+}
+function drumPath(from, to) {
+  if (from === to) return [];
+  const a = DRUM.indexOf(from), b = DRUM.indexOf(to);
+  if (a < 0 || b < 0) return [to];
+  const seq = []; for (let k = (a + 1) % DRUM.length; ; k = (k + 1) % DRUM.length) { seq.push(DRUM[k]); if (k === b) break; }
+  return seq.slice(-6);                         // real drums spin through every card; cap it so a page settles in under a second
+}
+const flapRuns = {};
+function flipTiles(rows, key) {                   // rows: arrays of .f elements; stagger left to right, top to bottom
+  cancelAnimationFrame(flapRuns[key]);
+  const STEP = 120, t0 = performance.now(), jobs = [];
+  const put = (el, sel, c) => { el.querySelector(sel).firstChild.textContent = c === ' ' ? '' : c; };
+  const setAll = (el, c) => ['.t', '.b', '.ft', '.fb'].forEach(q => put(el, q, c));
+  rows.forEach((row, r) => row.forEach((el, k) => {
+    const to = el.dataset.c || ' ', from = el.dataset.f || ' ';
+    if (reduced) { setAll(el, to); return; }
+    const q = drumPath(from, to);
+    if (q.length) jobs.push({ el, q, cur: from, t: t0 + r * 45 + k * 14 });
+    else setAll(el, to);
+  }));
+  if (!jobs.length) return;
+  const tick = now => {
+    let live = 0;
+    for (const j of jobs) {
+      if (!j.q && now >= j.t) continue;
+      live++;
+      if (now < j.t) continue;
+      if (!j.q.length) { setAll(j.el, j.cur); j.q = null; continue; }
+      const nxt = j.q.shift(), el = j.el;
+      put(el, '.b', j.cur); put(el, '.ft', j.cur); put(el, '.t', nxt); put(el, '.fb', nxt);
+      el.querySelector('.ft').animate([{ transform: 'rotateX(0deg)', filter: 'brightness(1)' }, { transform: 'rotateX(-90deg)', filter: 'brightness(.55)' }], { duration: STEP / 2, easing: 'ease-in', fill: 'forwards' });
+      el.querySelector('.fb').animate([{ transform: 'rotateX(90deg)', filter: 'brightness(1.5)' }, { transform: 'rotateX(0deg)', filter: 'brightness(1)' }], { duration: STEP / 2, delay: STEP / 2, easing: 'cubic-bezier(.3,1.4,.6,1)', fill: 'both' });
+      j.cur = nxt; j.t = now + STEP;
+    }
+    if (live) flapRuns[key] = requestAnimationFrame(tick);
+  };
+  flapRuns[key] = requestAnimationFrame(tick);
 }
 function stopBoard() { clearInterval(boardTimer); boardTimer = null; }
 const up = t => String(t).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9%&·'\-\/ .,]/g, '');
@@ -278,14 +313,17 @@ function renderBoard() {
   $('bClock').textContent = dayRange();
   $('bNote').textContent = air ? 'One row per airline per day, most first. Hover to pause.' : 'One row per airport per day, most first. Airline filters don’t apply. Hover to pause.';
   const pagesNow = () => Math.max(1, Math.ceil(boardRows().length / per));
-  function cellsHtml(txt, n, al, cls, color) {
+  let prev = [];   // letters showing before this page, by row and position, so tiles flip from what was there
+  function cellsHtml(txt, n, al, cls, color, row, at) {
     const t = al === 'r' ? padL(txt, n) : padR(txt, n), st = color ? ` style="color:${color}"` : '';
-    return [...t].map(c => `<i class="f${cls ? ' ' + cls : ''}"${st} data-c="${c === ' ' ? '' : c}">${c === ' ' ? '' : c}</i>`).join('');
+    return [...t].map((c, q) => tile(c, (prev[row] || '')[at + q] || ' ', cls, st)).join('');
   }
   function drawPage(flip) {
     const list = boardRows(), slice = list.slice(boardPage * per, boardPage * per + per);
     const head = `<div class="brow bh" role="row">${cols.map(c => `<span class="bc" role="columnheader" style="width:calc(${c[1]} * var(--cw))">${c[0]}</span>`).join('')}</div>`;
-    const body = slice.map((r, k) => `<div class="brow${r.i != null ? ' clk' : ''}" role="row" data-k="${k}">${cols.map((c, ci) => `<span class="bc" role="cell" style="width:calc(${c[1]} * var(--cw))">${cellsHtml(c[3](r), c[1], c[2], c[0] === 'STATUS' ? 'st' : c[0] === 'FLIGHTS' ? 'num' : '', c[0] === 'AIRLINE' ? boardShade(r.i) : null)}</span>`).join('')}</div>`).join('');
+    prev = flip ? [...document.querySelectorAll('#bRows .brow:not(.bh)')].map(row => [...row.querySelectorAll('i.f')].map(c => c.dataset.c || ' ').join('')) : [];
+    const offs = cols.reduce((a, c) => { a.push((a.at(-1) || 0) + (a.length ? cols[a.length - 1][1] : 0)); return a; }, []);
+    const body = slice.map((r, k) => `<div class="brow${r.i != null ? ' clk' : ''}" role="row" data-k="${k}" aria-label="${escC(cols.map(c => c[3](r)).join(', '))}">${cols.map((c, ci) => `<span class="bc" role="cell" style="width:calc(${c[1]} * var(--cw))">${cellsHtml(c[3](r), c[1], c[2], c[0] === 'STATUS' ? 'st' : c[0] === 'FLIGHTS' ? 'num' : '', c[0] === 'AIRLINE' ? boardShade(r.i) : null, k, offs[ci])}</span>`).join('')}</div>`).join('');
     const empty = list.length ? '' : `<div class="bempty">${air ? 'No airline in the record matches these filters' : 'No airport in the record matches these filters'}</div>`;
     $('bRows').innerHTML = head + body + empty;
     $('bPage').textContent = list.length ? `Page ${boardPage + 1} of ${Math.max(1, Math.ceil(list.length / per))} · ${fmt(list.length)} rows` : '';
@@ -297,9 +335,9 @@ function renderBoard() {
       if (r.i != null) { row.datum(r.i).classed('mark', true).on('click', e => { e.stopPropagation(); pin(r.i); }); }
     });
     highlight(storyHL);
-    if (flip && !reduced) flipAll();
+    flipAll();
   }
-  function flipAll() { flap([...document.querySelectorAll('#bRows .brow:not(.bh) i.f')], 'board'); }
+  function flipAll() { flipTiles([...document.querySelectorAll('#bRows .brow:not(.bh)')].map(row => [...row.querySelectorAll('i.f')]), 'board'); }
   function restartBoard() {
     clearInterval(boardTimer); boardTimer = null;
     if (pagesNow() > 1 && !reduced && !story) boardTimer = setInterval(() => { boardPage = (boardPage + 1) % pagesNow(); drawPage(true); }, 7000);
