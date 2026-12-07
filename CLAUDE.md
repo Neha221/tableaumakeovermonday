@@ -133,3 +133,12 @@ Folder: `weeks/2026-12-07-flight-delays/`. Data: FlightAware workbook (`data/sou
 - **Two totals confuse people.** The workbook's worldwide totals (895 cancelled on Wed) and the sum of its top-100 airlines (853) both appeared, and the owner read them as wrong, then read 853 as the US. Fix: every count says whose it is (a scope tag on the summary board, "worldwide · US" context lines, and story scenes that give both figures).
 - **One airline-day must show the same % everywhere.** Shares built from an estimated flight total drifted 1 point from the source's own %; single rows now use the source %, and estimates are shown rounded ("roughly 227,000").
 - **Don't write claims the data can't back** (a "longest in 25 years" line was removed in QA).
+
+## Challenge: first viz as a data app ("Through the Glass", CPI 2020)
+
+Folder: `weeks/2026-12-07-corruption-perceptions/` (not a Makeover Monday week; filed under the build date). Source viz: NEHA's first Tableau Public workbook, "Analysis of Global Corruption Perception Index 2020" (top 10, bottom 10, rank within region, regional average). Data: Transparency International CPI 2012–2020 for 180 countries, from github.com/fsolt/transparency-international-cpi (the container can't reach transparency.org or Tableau Public; raw.githubusercontent.com works). The workbook's .hyper could only be downloaded on NEHA's computer, and the folder prompt was hard to find, so public data was used instead.
+
+- **Hero (NEHA picked option A from four):** a wall of glass. Countries are hex panes on the World Tile Grid Map; clarity = score (brighter, glowing for clean; frosted with seeded cracks for low). Score / Change toggle, region camera zoom, glass card with sparkline and 90% range, one dock (story, play 2012→2020, click a year, drag to compare).
+- **Map, screen and KPI board are always dark glass** in both themes (pane colours use a fixed dark ramp); panels below follow the theme.
+- TI's six regions are hand-assigned in `prep.py`; counts must match TI (31/32/31/18/19/49). Averages match TI's report (global 43, 121 below 50).
+- Palette preview offered three hues (sea glass recommended, emerald, amethyst).
