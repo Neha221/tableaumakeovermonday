@@ -332,7 +332,9 @@ function renderBoard() {
   }
   function drawPage(flip) {
     const list = boardRows(), slice = list.slice(boardPage * per, boardPage * per + per);
-    const head = `<div class="brow bh" role="row">${cols.map(c => `<span class="bc" role="columnheader" style="width:calc(${c[1]} * var(--cw))">${c[0]}</span>`).join('')}</div>`;
+    // header words say exactly what each number is (the counts are cancelled or late flights, never all flights)
+    const HL = { FLIGHTS: mc ? 'CANCELLED' : 'LATE', SHARE: mc ? '% CANC.' : '% LATE', LATE: 'LATE', CANC: 'CANCELLED' };
+    const head = `<div class="brow bh" role="row">${cols.map(c => `<span class="bc" role="columnheader" title="${c[0] === 'SHARE' ? 'Share of the day’s flights' : ''}" style="width:calc(${c[1]} * var(--cw))">${HL[c[0]] || c[0]}</span>`).join('')}</div>`;
     prev = flip ? [...document.querySelectorAll('#bRows .brow:not(.bh)')].map(row => [...row.querySelectorAll('i.f')].map(c => c.dataset.c || ' ').join('')) : [];
     const offs = cols.reduce((a, c) => { a.push((a.at(-1) || 0) + (a.length ? cols[a.length - 1][1] : 0)); return a; }, []);
     const body = slice.map((r, k) => `<div class="brow${r.i != null ? ' clk' : ''}" role="row" data-k="${k}" aria-label="${escC(cols.map(c => c[3](r)).join(', '))}">${cols.map((c, ci) => `<span class="bc" role="cell" style="width:calc(${c[1]} * var(--cw))">${cellsHtml(c[3](r), c[1], c[2], c[0] === 'STATUS' ? 'st' : c[0] === 'FLIGHTS' ? 'num' : '', c[0] === 'AIRLINE' ? boardShade(r.i) : null, k, offs[ci])}</span>`).join('')}</div>`).join('');
