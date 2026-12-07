@@ -1,4 +1,4 @@
-/* Makeover Monday week 49 (7 Dec 2026): When the Sky Went Quiet.
+/* Makeover Monday week 49 (7 Dec 2026): Grounded & Delayed: Four Days of Global Flight Disruptions.
    FlightAware delays and cancellations, 11–14 November 2026. Static D3, built from template/ (see SKILLS.md).
 
    DATA (data/flights.json, columnar; built by data/prep.py)
@@ -12,7 +12,7 @@
 
 // ---------- CONFIG ----------
 const CONFIG = {
-  title: 'When the Sky Went Quiet',
+  title: 'Grounded & Delayed: Four Days of Global Flight Disruptions',
   subtitle: 'Four days of flights around the world, 11–14 November 2026. On Friday the 13th the US stopped every departure for more than four hours. Each row on the board stands for flights that never left, and the travellers who didn’t get where they were going.',
   data: 'data/flights.json',
   dims: [

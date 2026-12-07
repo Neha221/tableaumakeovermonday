@@ -99,7 +99,7 @@ Folder: `weeks/2026-11-30-himalaya-deaths/` (moved from `himalaya-deaths/`, whic
   - A Python `R = s.replace` alias silently kept only the last replacement. Use a function that mutates the string and asserts the target exists.
   - Bash heredocs containing `.remove()` can be blocked. Write files with the editor tools instead.
 
-## Week 49: flight delays ("When the Sky Went Quiet")
+## Week 49: flight delays ("Grounded & Delayed: Four Days of Global Flight Disruptions", first titled "When the Sky Went Quiet")
 
 Folder: `weeks/2026-12-07-flight-delays/`. Data: FlightAware workbook (`data/source/airline-delays-flightaware.xlsx`), 11–14 November 2026. Sheets: worldwide/US totals per day, plus per day the 100 airlines, 100 departure airports and 100 arrival airports with the most cancellations. The story is the nationwide US ground stop on Friday 13 November (more than four hours, after an air traffic control equipment fault): cancellations went from 1,724 on Thursday to 9,938 on Friday (93% US), and delays peaked on Saturday (26,880).
 

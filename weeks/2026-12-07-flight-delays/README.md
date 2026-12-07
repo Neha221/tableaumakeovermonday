@@ -1,4 +1,4 @@
-# Week 49 (7 Dec 2026): When the Sky Went Quiet
+# Week 49 (7 Dec 2026): Grounded & Delayed: Four Days of Global Flight Disruptions
 
 FlightAware delays and cancellations for 11–14 November 2026, the days around the nationwide US ground stop on Friday 13 November.
 
