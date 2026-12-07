@@ -599,24 +599,24 @@ function buildScenes() {
   const B = (d0, d1, measure = 'canc') => ({ d0, d1, measure, board: 'air' });
   return [
     { title: 'An ordinary Wednesday', body: `On Wednesday 11 November, <b>${fmt(t.canc[0])}</b> flights were cancelled around the world and <b>${fmt(t.delays[0])}</b> ran late. The airlines on this board account for ${fmt(lc(0))} of those cancellations and ${fmt(ld(0))} of the late flights. Only ${fmt(t.cancUS[0])} cancellations were flights in, into or out of the US.`,
-      state: B(0, 0), hl: null },
+      state: B(0, 0), hl: null, big: [fmt(t.canc[0]), 'flights cancelled worldwide'] },
     { title: 'Friday the 13th', body: `A fault in air traffic control equipment led the FAA to stop every US departure for more than four hours. <b>${fmt(t.canc[G])}</b> flights were cancelled worldwide (${fmt(lc(G))} of them by the airlines on this board), ${(t.canc[G] / t.canc[G - 1]).toFixed(1)}× Thursday, and <b>${pct(t.cancUS[G] / t.canc[G] * 100)}</b> of them were flights in, into or out of the US.`,
-      state: B(G, G), hl: null },
+      state: B(G, G), hl: null, big: [fmt(t.canc[G]), `cancelled worldwide, ${(t.canc[G] / t.canc[G - 1]).toFixed(1)}× Thursday`] },
     { title: 'Who stayed on the ground', body: `${top3.map(i => `<b>${airName(i)}</b> ${fmt(D.canc[i])}`).join(', ')}. American cancelled about <b>${D.pc[top3[0]]}%</b> of its flights that day: every one a plane of people who didn’t leave.`,
-      state: B(G, G), hl: i => top3.includes(i) },
+      state: B(G, G), hl: i => top3.includes(i), big: [fmt(D.canc[top3[0]]), `${airName(top3[0])} flights cancelled`] },
     { title: 'The smaller planes behind them', body: `Regional and commuter airlines, many flying short routes for the big brands, cancelled <b>${fmt(reg)}</b> flights on Friday: <b>${pct(reg / friList * 100)}</b> of all listed cancellations. Their travellers often had the fewest other ways home.`,
-      state: B(G, G), hl: i => D.dims.type[i] === 2 },
+      state: B(G, G), hl: i => D.dims.type[i] === 2, big: [fmt(reg), 'regional flights cancelled'] },
     { title: 'Saturday: late, not cancelled', body: `Cancellations fell to ${fmt(t.canc[3])}, but <b>${fmt(t.delays[3])}</b> flights ran late worldwide (${fmt(ld(3))} with the airlines on this board), the most of the four days, as planes and crews were still out of place. <b>${airName(sat)}</b> ran ${D.pd[sat]}% of its Saturday flights late.`,
-      state: B(3, 3, 'dl'), hl: i => big.some(j => D.dims.airline[j] === D.dims.airline[i]) },
+      state: B(3, 3, 'dl'), hl: i => big.some(j => D.dims.airline[j] === D.dims.airline[i]), big: [fmt(t.delays[3]), 'flights late worldwide'] },
     { title: 'Now explore', body: 'Pick days in the dock, an airline or a region above, switch the board to airports, or press play. Hover any row or bar for its day-by-day picture.',
-      state: B(0, last), hl: null }
+      state: B(0, last), hl: null, big: ['✈', 'your turn'] }
   ];
 }
 function startStory() { if (playing) togglePlay(); SCENES = buildScenes(); story = { k: 0 }; $('storyBtn').setAttribute('aria-pressed', 'true'); showScene(); }
 function showScene() {
   const sc = SCENES[story.k], el = $('story');
   Object.assign(S, sc.state); storyHL = sc.hl; renderAll();
-  el.innerHTML = `<div class="step">${story.k + 1} / ${SCENES.length}</div><h3>${sc.title}</h3><p>${sc.body}</p>
+  el.innerHTML = `<div class="sbig"><b>${sc.big[0]}</b><span>${sc.big[1]}</span></div><div class="step"><span class="salert">${story.k === SCENES.length - 1 ? 'Now boarding' : 'Flight alert'}</span>Scene ${story.k + 1} of ${SCENES.length}</div><h3>${sc.title}</h3><p>${sc.body}</p>
     <div class="nav"><button class="primary" id="sNext" type="button">${story.k < SCENES.length - 1 ? 'Next' : 'Explore'}</button><button id="sSkip" type="button">Skip</button></div>
     <div class="bars">${SCENES.map((_, k) => `<i class="${k <= story.k ? 'done' : ''}"></i>`).join('')}</div>`;
   el.classList.add('on'); $('storyLabel').textContent = `Story ${story.k + 1}/${SCENES.length}`;

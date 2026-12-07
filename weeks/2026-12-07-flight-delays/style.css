@@ -293,3 +293,27 @@ html.hero-only .hero { --bz: 12px; } html.hero-only .hero::before { display: non
 /* v12: scope tag on the summary board, so its numbers read as the board's airlines worldwide (not the US) */
 .kscope { font: 700 10.5px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; color: #0b0f15; background: var(--board-hi); padding: 4px 7px; border-radius: 4px; }
 @media (max-width: 560px) { .kscope { display: none; } }
+
+/* v13: bold story banner: a flight-alert screen with a headline figure */
+.stage.screen .story.on { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 22px; margin: 10px 14px 8px; padding: 16px 20px 14px 0; border-radius: 12px; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--board-hi) 55%, #000); border-left: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--board-hi) 22%, #07090c) 0%, #0b0f15 55%), #0b0f15;
+  box-shadow: 0 0 0 1px #000, 0 10px 30px rgba(0,0,0,.35), inset 0 0 40px color-mix(in srgb, var(--board-hi) 10%, transparent); animation: sIn .45s ease-out; }
+.story .sbig { grid-column: 1; grid-row: 1 / span 3; align-self: stretch; display: flex; flex-direction: column; justify-content: center; width: 200px; padding: 6px 22px;
+  background: repeating-linear-gradient(135deg, var(--board-hi) 0 10px, color-mix(in srgb, var(--board-hi) 91%, #000) 10px 20px); color: #06090d; }
+.story .sbig b { font: 800 40px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: -.02em; }
+.story .sbig span { margin-top: 6px; font: 700 10.5px/1.25 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; max-width: 150px; }
+.stage.screen .story .step { grid-column: 2; display: flex; align-items: center; gap: 10px; color: var(--text-3); font: 700 11px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .1em; text-transform: uppercase; }
+.story .salert { color: #06090d; background: var(--board-hi); padding: 4px 7px; border-radius: 3px; animation: blink 2.4s steps(1) infinite; }
+.stage.screen .story h3 { grid-column: 2; margin: 2px 0 0; font-size: 28px; font-weight: 800; letter-spacing: -.01em; color: #fff; line-height: 1.1; }
+.stage.screen .story p { grid-column: 2; font-size: 15.5px; line-height: 1.5; color: #d4dbe4; }
+.story p b { color: var(--board-hi); font-weight: 800; font-size: 1.12em; }
+.stage.screen .story .nav { grid-column: 3; grid-row: 1 / span 3; flex-direction: column; }
+.story .nav button.primary { height: 40px; padding: 0 22px; font-weight: 800; font-size: 15px; letter-spacing: .02em; }
+.stage.screen .story .bars { grid-column: 2 / -1; margin-top: 8px; }
+.stage.screen .story .bars i { height: 5px; background: #1f2733; } .stage.screen .story .bars i.done { background: var(--board-hi); box-shadow: 0 0 6px var(--board-hi); }
+@keyframes sIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .stage.screen .story.on, .story .salert { animation: none; } }
+@media (max-width: 720px) { .stage.screen .story.on { grid-template-columns: 1fr; padding: 0 16px 14px; border-left: 1px solid color-mix(in srgb, var(--board-hi) 55%, #000); }
+  .story .sbig { grid-row: auto; margin: 0 -16px 6px; flex-direction: row; align-items: baseline; gap: 12px; } .story .sbig span { max-width: none; }
+  .stage.screen .story .step, .stage.screen .story h3, .stage.screen .story p, .stage.screen .story .nav, .stage.screen .story .bars { grid-column: 1; grid-row: auto; } .stage.screen .story .nav { flex-direction: row; } .stage.screen .story h3 { font-size: 22px; } }
