@@ -290,7 +290,7 @@ function boardRows() {
 function renderBoard() {
   const el = $('hero');
   d3.select(el).selectAll('svg').remove();
-  const W = el.clientWidth, H = el.clientHeight, air = S.board === 'air', mc = S.measure === 'canc';
+  const bz = parseFloat(getComputedStyle(el).getPropertyValue('--bz')) || 0, W = el.clientWidth - 2 * bz, H = el.clientHeight - 2 * bz, air = S.board === 'air', mc = S.measure === 'canc';
   el.setAttribute('aria-label', `Departures board: ${air ? 'airlines' : S.board === 'dep' ? 'departing airports' : 'arriving airports'} by ${mc ? 'cancelled' : 'delayed'} flights, ${dayRange()}.`);
   const status = mc ? 'CANCELLED' : 'DELAYED';
   const narrow = W < 900;
