@@ -289,3 +289,7 @@ html.hero-only .hero { --bz: 12px; } html.hero-only .hero::before { display: non
   .kpis.screen .kpi:nth-child(n) { border-left: 1px solid #1a212b; padding-left: 14px; } .kpis.screen .kpi:nth-child(3n+1) { border-left: 0; padding-left: 2px; } }
 @media (max-width: 560px) { .kcells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpis.screen .kpi:nth-child(n) { border-left: 1px solid #1a212b; padding-left: 14px; } .kpis.screen .kpi:nth-child(odd) { border-left: 0; padding-left: 2px; } }
+
+/* v12: scope tag on the summary board, so its numbers read as the board's airlines worldwide (not the US) */
+.kscope { font: 700 10.5px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; color: #0b0f15; background: var(--board-hi); padding: 4px 7px; border-radius: 4px; }
+@media (max-width: 560px) { .kscope { display: none; } }

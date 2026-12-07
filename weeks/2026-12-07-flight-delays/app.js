@@ -174,15 +174,16 @@ function renderKpis() {
   const shC = nRow === 1 ? D.pc[last] : est ? canc / est * 100 : NaN, shD = nRow === 1 ? D.pd[last] : est ? dl / est * 100 : NaN;
   const base = nRow === 1 ? 'As reported for this airline and day' : `Of roughly ${fmt(est < 10000 ? Math.round(est / 100) * 100 : Math.round(est / 1000) * 1000)} flights scheduled`;
   const tw = totalsIn(S.d0, S.d1), nAir = new Set(); for (let i = 0; i < D.n; i++) if (D.day[i] >= S.d0 && D.day[i] <= S.d1) nAir.add(D.dims.airline[i]);
-  const kp = [[fmt(canc), 'Flights cancelled', `Worldwide, all airlines: ${fmt(tw.canc)}`],
-    [fmt(dl), 'Flights delayed', `Worldwide, all airlines: ${fmt(tw.delays)}`],
+  const kp = [[fmt(canc), 'Flights cancelled', `All airlines: ${fmt(tw.canc)} worldwide · ${fmt(tw.cancUS)} US`],
+    [fmt(dl), 'Flights delayed', `All airlines: ${fmt(tw.delays)} worldwide · ${fmt(tw.delaysUS)} US`],
     [isNaN(shC) ? '–' : pct(shC), 'Share cancelled', base],
     [isNaN(shD) ? '–' : pct(shD), 'Share delayed', base],
     [fmt(air.size), air.size === 1 ? 'Airline listed' : 'Airlines listed', `Of ${fmt(nAir.size)} in the record these days`]];
   const host = $('kpis');
-  if (!host.children.length) host.innerHTML = `<div class="khead"><span class="ktitle"><span class="bplane" aria-hidden="true">✈</span>Flight status · summary</span><b class="kclock" id="kClock"></b></div>`
+  if (!host.children.length) host.innerHTML = `<div class="khead"><span class="ktitle"><span class="bplane" aria-hidden="true">✈</span>Flight status · summary</span><span class="kscope" id="kScope"></span><b class="kclock" id="kClock"></b></div>`
     + `<div class="kcells">${kp.map(() => '<div class="kpi"><div class="l"></div><div class="v"></div><div class="s"></div></div>').join('')}</div>`;
   $('kClock').textContent = dayRange();
+  $('kScope').textContent = 'Airlines on the board · ' + (S.f.region >= 0 ? D.dict.region[S.f.region] : 'worldwide');
   [...host.querySelectorAll('.kpi')].forEach((c, k) => {
     const [v, l, sub] = kp[k], t = padL(v, 6), vEl = c.querySelector('.v');
     c.querySelector('.l').textContent = l; c.querySelector('.s').textContent = sub;
