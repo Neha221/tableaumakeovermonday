@@ -174,6 +174,7 @@ function renderKpis() {
   const kp = [[fmt(canc), 'Flights cancelled', `Worldwide, all airlines: ${fmt(tw.canc)}`],
     [fmt(dl), 'Flights delayed', `Worldwide, all airlines: ${fmt(tw.delays)}`],
     [est ? pct(canc / est * 100) : '–', 'Share cancelled', `Of about ${fmt(est)} flights scheduled`],
+    [est ? pct(dl / est * 100) : '–', 'Share delayed', `Of about ${fmt(est)} flights scheduled`],
     [fmt(air.size), air.size === 1 ? 'Airline listed' : 'Airlines listed', `Of ${fmt(nAir.size)} in the record these days`]];
   const host = $('kpis');
   if (!host.children.length) host.innerHTML = `<div class="khead"><span class="ktitle"><span class="bplane" aria-hidden="true">✈</span>Flight status · summary</span><b class="kclock" id="kClock"></b></div>`
