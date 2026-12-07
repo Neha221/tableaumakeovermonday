@@ -98,3 +98,27 @@ Folder: `weeks/2026-11-30-himalaya-deaths/` (moved from `himalaya-deaths/`, whic
   - In Playwright, hover was blocked by elements on top. Move the mouse to bounding-box coordinates instead. `selectOption` with a regex fails, so set `.value` and dispatch `change`.
   - A Python `R = s.replace` alias silently kept only the last replacement. Use a function that mutates the string and asserts the target exists.
   - Bash heredocs containing `.remove()` can be blocked. Write files with the editor tools instead.
+
+## Week 49: flight delays ("When the Sky Went Quiet")
+
+Folder: `weeks/2026-12-07-flight-delays/`. Data: FlightAware workbook (`data/source/airline-delays-flightaware.xlsx`), 11–14 November 2026. Sheets: worldwide/US totals per day, plus per day the 100 airlines, 100 departure airports and 100 arrival airports with the most cancellations. The story is the nationwide US ground stop on Friday 13 November (more than four hours, after an air traffic control equipment fault): cancellations went from 1,724 on Thursday to 9,938 on Friday (93% US), and delays peaked on Saturday (26,880).
+
+### What we built
+
+- **Hero, two layouts (the owner picked option "D": both):**
+  - *The wall*: four day columns of plane marks, each plane a fixed number of flights (10 cancelled flights unfiltered). Clicking a day's name (or one day in the dock) regroups the planes by airline for that day. Measure toggle: cancelled or delayed.
+  - *Late or cancelled*: airline-days placed by share delayed vs share cancelled (sqrt y), sized by estimated flights, with lines following the 12 largest airlines day to day.
+- Dock: story, play (days build up cumulatively), day brush where a click selects one day.
+- Story: ordinary Wednesday → Friday the 13th → who stayed on the ground → the regional airlines → Saturday late not cancelled → explore. Scenes set layout and days.
+- Supporting charts: worldwide totals by day (US vs elsewhere), hardest-hit airlines (count and share), share cancelled for the six largest airlines by day, busiest airports (departing/arriving).
+- Region and airline type are assigned by hand in `prep.py` (three carriers with unknown home base go under "Middle East, Africa & other", noted in the footer).
+
+### Lessons
+
+- **Proposing before building worked again:** a decision card with four hero options and a recommendation got an answer ("LETS DO D") within minutes. Option letters: the owner refers to card options by letter (A–D), so number or letter them consistently.
+- **Aggregated data has no "person" mark.** A unit chart (one plane = N flights) kept the human scale. Pick N per view and say it under the chart.
+- **Few categories need spread shades:** three airline types on adjacent lightness steps were indistinguishable on 8 px planes. Use steps 0, 2, 4 (now in SKILLS.md §3).
+- **The first scatter had 399 points and every trail:** unreadable. Fade earlier days and draw trails only for the largest airlines.
+- **`view=hero` at 1000×620 hid the dock below the fold.** Size the hero from the viewport in hero-only mode (`calc(100vh - 318px)`).
+- **Story card placement:** at the bottom-left it covered the column it was highlighting. Put it top-left and move other controls (the "All days" button) to the right.
+- Artifacts can't be published from `/tmp`: copy preview files under `/home/user` first.

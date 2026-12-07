@@ -55,6 +55,7 @@ These are starting points. Pick what suits the story, avoid a hue with a strong 
   - Order categories by meaning or size, never alphabetically.
   - Binary splits use steps 0 and 2.
   - Keep a colourable dimension to six categories or fewer. Group the rest into "Other".
+  - Spread the steps when there are few categories: 3 categories use steps 0, 2, 4 and 4 use 0, 2, 3, 5. Adjacent steps are too close to tell apart on small marks.
 - **Derive everything at runtime** from the hue as CSS variables:
   - `--accent`: L62 on dark, L48 on light.
   - `--zone-line` for the highlight band and trend line.
@@ -70,6 +71,7 @@ These are starting points. Pick what suits the story, avoid a hue with a strong 
 ## 4. Marks
 
 - **People as flowers:** five pointed petals and a pale centre, about 5 px radius at rest. Give each a slight random rotation from a seeded RNG, and a hairline stroke for separation.
+- **Unit marks for counts** (week 49 planes): each mark is a fixed number of units, chosen per view from 1, 2, 5, 10, 20, 25, 50, 100 so the tallest column has about 1,000 marks or fewer. Allocate marks by cumulative rounding within a column so column totals stay honest, and always state "Each plane is N flights" under the chart.
 - **Bars:** rounded ends, value labels at the bar tips, and an "average" reference line. Break and annotate outliers (`68.69*`) instead of letting them flatten everything else.
 - **Lines:** 2 px, with an end-of-line value label and no markers unless they are interactive.
 - **Grids and heatmaps:** shade within each column when columns have different scales. Mark the leader (★).
