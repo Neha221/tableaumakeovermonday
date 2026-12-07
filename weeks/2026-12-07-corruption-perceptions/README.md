@@ -5,9 +5,10 @@ NEHA's first Tableau Public viz, ["Analysis of Global Corruption Perception Inde
 Live: https://neha221.github.io/tableaumakeovermonday/weeks/2026-12-07-corruption-perceptions/
 
 - **Hero: a trading-floor board** (always a dark screen, terminal-green phosphor):
-  - *Ticker tape* of every country's score and its move since the previous year (pauses on hover).
+  - *Ticker tape* of every country's score and its move since the previous year (never stops: it loops seamlessly).
   - *Leaderboard* with tabs (Highest, Lowest, Risers, Fallers, A–Z), rank, symbol (ISO3), grade, score, change, and an eight-year sparkline. Pages flip every 8 s; hover pauses.
-  - *Quote panel*: the hovered or pinned country (or the world/region average) with its price, moves, rank, region rank, grade, high/low, 90% likely range, and a **candlestick chart** 2012–2020 (open = previous year, close = this year, wick = 90% range, dashed region average).
+  - *Quote panel*: the hovered or pinned country (or the world/region average) with its price, moves, rank, region rank, grade, high/low, 90% likely range, drawn over the **long exposure**: every country's 2012–2020 path as a thread of light (brighter = cleaner; the board's current rows glow), with the chosen country's thread lit and its **candlesticks** riding on it (open = previous year, close = this year, wick = 90% range, dashed region average).
+  - *Long exposure* (v4, NEHA's pick from three artistic directions): the board floats on frosted glass and the ticker runs between two light trails. Hover a thread to light it, click to keep it.
 - **Grades** AAA–C are the app's shorthand for score bands (80+, 65+, 50+, 35+, 25+, below 25), not credit ratings.
 - **One dock**: story (6 scenes), play 2012→2020, click a year, drag across years to compare (switches to Risers).
 - **Supporting charts** (from the original viz): top 10 and bottom 10, regional averages with every country, biggest rises and falls, regional averages over time. Table and CSV.
