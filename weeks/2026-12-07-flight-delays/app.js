@@ -594,17 +594,18 @@ function buildScenes() {
   const big = fri.filter(i => D.dims.region[i] === 0 && D.dims.type[i] !== 2).slice(0, 4);
   const sat = d3.range(D.n).filter(i => D.day[i] === 3 && us(i)).sort((a, b) => D.dl[b] - D.dl[a])[0];
   const last = NDAY - 1;
+  const lc = d => d3.sum(d3.range(D.n).filter(i => D.day[i] === d), i => D.canc[i]), ld = d => d3.sum(d3.range(D.n).filter(i => D.day[i] === d), i => D.dl[i]);
   const B = (d0, d1, measure = 'canc') => ({ d0, d1, measure, board: 'air' });
   return [
-    { title: 'An ordinary Wednesday', body: `On Wednesday 11 November, <b>${fmt(t.canc[0])}</b> flights were cancelled around the world and <b>${fmt(t.delays[0])}</b> ran late. Only ${fmt(t.cancUS[0])} of the cancellations touched the US.`,
+    { title: 'An ordinary Wednesday', body: `On Wednesday 11 November, <b>${fmt(t.canc[0])}</b> flights were cancelled around the world and <b>${fmt(t.delays[0])}</b> ran late. The airlines on this board account for ${fmt(lc(0))} of those cancellations and ${fmt(ld(0))} of the late flights. Only ${fmt(t.cancUS[0])} cancellations were flights in, into or out of the US.`,
       state: B(0, 0), hl: null },
-    { title: 'Friday the 13th', body: `A fault in air traffic control equipment led the FAA to stop every US departure for more than four hours, the longest nationwide ground stop in 25 years. <b>${fmt(t.canc[G])}</b> flights were cancelled worldwide, ${(t.canc[G] / t.canc[G - 1]).toFixed(1)}× Thursday, and <b>${pct(t.cancUS[G] / t.canc[G] * 100)}</b> of them were US flights.`,
+    { title: 'Friday the 13th', body: `A fault in air traffic control equipment led the FAA to stop every US departure for more than four hours. <b>${fmt(t.canc[G])}</b> flights were cancelled worldwide (${fmt(lc(G))} of them by the airlines on this board), ${(t.canc[G] / t.canc[G - 1]).toFixed(1)}× Thursday, and <b>${pct(t.cancUS[G] / t.canc[G] * 100)}</b> of them were flights in, into or out of the US.`,
       state: B(G, G), hl: null },
     { title: 'Who stayed on the ground', body: `${top3.map(i => `<b>${airName(i)}</b> ${fmt(D.canc[i])}`).join(', ')}. American cancelled about <b>${D.pc[top3[0]]}%</b> of its flights that day: every one a plane of people who didn’t leave.`,
       state: B(G, G), hl: i => top3.includes(i) },
     { title: 'The smaller planes behind them', body: `Regional and commuter airlines, many flying short routes for the big brands, cancelled <b>${fmt(reg)}</b> flights on Friday: <b>${pct(reg / friList * 100)}</b> of all listed cancellations. Their travellers often had the fewest other ways home.`,
       state: B(G, G), hl: i => D.dims.type[i] === 2 },
-    { title: 'Saturday: late, not cancelled', body: `Cancellations fell to ${fmt(t.canc[3])}, but <b>${fmt(t.delays[3])}</b> flights ran late worldwide, the most of the four days, as planes and crews were still out of place. <b>${airName(sat)}</b> ran ${D.pd[sat]}% of its Saturday flights late.`,
+    { title: 'Saturday: late, not cancelled', body: `Cancellations fell to ${fmt(t.canc[3])}, but <b>${fmt(t.delays[3])}</b> flights ran late worldwide (${fmt(ld(3))} with the airlines on this board), the most of the four days, as planes and crews were still out of place. <b>${airName(sat)}</b> ran ${D.pd[sat]}% of its Saturday flights late.`,
       state: B(3, 3, 'dl'), hl: i => big.some(j => D.dims.airline[j] === D.dims.airline[i]) },
     { title: 'Now explore', body: 'Pick days in the dock, an airline or a region above, switch the board to airports, or press play. Hover any row or bar for its day-by-day picture.',
       state: B(0, last), hl: null }
