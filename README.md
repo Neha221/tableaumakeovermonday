@@ -6,7 +6,7 @@ Bespoke interactive data apps for Tableau Makeover Monday, hosted on GitHub Page
 
 Each week lives in its own folder, `weeks/<YYYY-MM-DD>-<slug>/`.
 
-- **2026-12-07** · [When the Sky Went Quiet](https://neha221.github.io/tableaumakeovermonday/weeks/2026-12-07-flight-delays/): flight delays and cancellations around the US ground stop, 11–14 November 2026 (`weeks/2026-12-07-flight-delays/`)
+- **2026-12-07** · [Grounded & Delayed: Four Days of Global Flight Disruptions](https://neha221.github.io/tableaumakeovermonday/weeks/2026-12-07-flight-delays/): flight delays and cancellations around the US ground stop, 11–14 November 2026 (`weeks/2026-12-07-flight-delays/`)
 - **2026-11-30** · [The Ones We Lost Along the Way](https://neha221.github.io/tableaumakeovermonday/weeks/2026-11-30-himalaya-deaths/): lives lost on Nepal Himalayan expeditions, 1905–2019 (`weeks/2026-11-30-himalaya-deaths/`)
 
 ## How each week is built

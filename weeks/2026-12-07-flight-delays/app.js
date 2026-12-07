@@ -1,4 +1,4 @@
-/* Makeover Monday week 49 (7 Dec 2026): When the Sky Went Quiet.
+/* Makeover Monday week 49 (7 Dec 2026): Grounded & Delayed: Four Days of Global Flight Disruptions.
    FlightAware delays and cancellations, 11–14 November 2026. Static D3, built from template/ (see SKILLS.md).
 
    DATA (data/flights.json, columnar; built by data/prep.py)
@@ -12,7 +12,7 @@
 
 // ---------- CONFIG ----------
 const CONFIG = {
-  title: 'When the Sky Went Quiet',
+  title: 'Grounded & Delayed: Four Days of Global Flight Disruptions',
   subtitle: 'Four days of flights around the world, 11–14 November 2026. On Friday the 13th the US stopped every departure for more than four hours. Each row on the board stands for flights that never left, and the travellers who didn’t get where they were going.',
   data: 'data/flights.json',
   dims: [
@@ -168,17 +168,22 @@ function renderAll() { refreshOptions(); renderKpis(); renderLegend(); renderBoa
 function totalsIn(a, b) { const t = D.totals, s = k => d3.sum(t[k].slice(a, b + 1)); return { canc: s('canc'), cancUS: s('cancUS'), delays: s('delays'), delaysUS: s('delaysUS') }; }
 
 function renderKpis() {
-  let canc = 0, dl = 0, est = 0; const air = new Set();
-  scan(null, i => { canc += D.canc[i]; dl += D.dl[i]; est += D.est[i]; air.add(D.dims.airline[i]); });
+  let canc = 0, dl = 0, est = 0, nRow = 0, last = -1; const air = new Set();
+  scan(null, i => { canc += D.canc[i]; dl += D.dl[i]; est += D.est[i]; air.add(D.dims.airline[i]); nRow++; last = i; });
+  // one airline-day: show the source's own percentages; otherwise estimate from flights scheduled (rounded, it is an estimate)
+  const shC = nRow === 1 ? D.pc[last] : est ? canc / est * 100 : NaN, shD = nRow === 1 ? D.pd[last] : est ? dl / est * 100 : NaN;
+  const base = nRow === 1 ? 'As reported for this airline and day' : `Of roughly ${fmt(est < 10000 ? Math.round(est / 100) * 100 : Math.round(est / 1000) * 1000)} flights scheduled`;
   const tw = totalsIn(S.d0, S.d1), nAir = new Set(); for (let i = 0; i < D.n; i++) if (D.day[i] >= S.d0 && D.day[i] <= S.d1) nAir.add(D.dims.airline[i]);
-  const kp = [[fmt(canc), 'Flights cancelled', `Worldwide, all airlines: ${fmt(tw.canc)}`],
-    [fmt(dl), 'Flights delayed', `Worldwide, all airlines: ${fmt(tw.delays)}`],
-    [est ? pct(canc / est * 100) : '–', 'Share cancelled', `Of about ${fmt(est)} flights scheduled`],
+  const kp = [[fmt(canc), 'Flights cancelled', `All airlines: ${fmt(tw.canc)} worldwide · ${fmt(tw.cancUS)} US`],
+    [fmt(dl), 'Flights delayed', `All airlines: ${fmt(tw.delays)} worldwide · ${fmt(tw.delaysUS)} US`],
+    [isNaN(shC) ? '–' : pct(shC), 'Share cancelled', base],
+    [isNaN(shD) ? '–' : pct(shD), 'Share delayed', base],
     [fmt(air.size), air.size === 1 ? 'Airline listed' : 'Airlines listed', `Of ${fmt(nAir.size)} in the record these days`]];
   const host = $('kpis');
-  if (!host.children.length) host.innerHTML = `<div class="khead"><span class="ktitle"><span class="bplane" aria-hidden="true">✈</span>Flight status · summary</span><b class="kclock" id="kClock"></b></div>`
+  if (!host.children.length) host.innerHTML = `<div class="khead"><span class="ktitle"><span class="bplane" aria-hidden="true">✈</span>Flight status · summary</span><span class="kscope" id="kScope"></span><b class="kclock" id="kClock"></b></div>`
     + `<div class="kcells">${kp.map(() => '<div class="kpi"><div class="l"></div><div class="v"></div><div class="s"></div></div>').join('')}</div>`;
   $('kClock').textContent = dayRange();
+  $('kScope').textContent = 'Airlines on the board · ' + (S.f.region >= 0 ? D.dict.region[S.f.region] : 'worldwide');
   [...host.querySelectorAll('.kpi')].forEach((c, k) => {
     const [v, l, sub] = kp[k], t = padL(v, 6), vEl = c.querySelector('.v');
     c.querySelector('.l').textContent = l; c.querySelector('.s').textContent = sub;
@@ -290,7 +295,7 @@ function boardRows() {
 function renderBoard() {
   const el = $('hero');
   d3.select(el).selectAll('svg').remove();
-  const W = el.clientWidth, H = el.clientHeight, air = S.board === 'air', mc = S.measure === 'canc';
+  const bz = parseFloat(getComputedStyle(el).getPropertyValue('--bz')) || 0, W = el.clientWidth - 2 * bz, H = el.clientHeight - 2 * bz, air = S.board === 'air', mc = S.measure === 'canc';
   el.setAttribute('aria-label', `Departures board: ${air ? 'airlines' : S.board === 'dep' ? 'departing airports' : 'arriving airports'} by ${mc ? 'cancelled' : 'delayed'} flights, ${dayRange()}.`);
   const status = mc ? 'CANCELLED' : 'DELAYED';
   const narrow = W < 900;
@@ -366,7 +371,7 @@ function cardHtml(i) {
     <tr><td>Flights cancelled</td><td class="n">${fmt(D.canc[i])}</td><td class="n">${D.pc[i]}%</td></tr>
     <tr><td>Flights delayed</td><td class="n">${fmt(D.dl[i])}</td><td class="n">${D.pd[i]}%</td></tr>
     <tr><td>Flights that day, about</td><td class="n">${fmt(D.est[i])}</td><td></td></tr></table>`
-    + miniSplit(D.canc[i], D.dl[i], D.est[i], 'Its flights that day')
+    + miniSplit(D.canc[i], D.dl[i], D.est[i], 'Its flights that day', [D.pc[i], D.pd[i]])
     + miniBars(d3.range(NDAY).map(d => { const k = (D.airDay[D.dims.airline[i]] || [])[d]; return k == null ? null : D[M().col][k]; }), D.day[i],
       `${M().label} flights, day by day`);
 }
@@ -376,7 +381,7 @@ function apTip(j) {
   return `<div class="tt">${nm}</div><div class="meta">${D.dayLabel[A.day[j]]} · ${kind ? 'arriving' : 'departing'} · ${D.dict.region[A.region[j]]}</div><table>
     <tr><td>Flights cancelled</td><td class="n">${fmt(A.canc[j])}</td><td class="n">${A.pc[j]}%</td></tr>
     <tr><td>Flights delayed</td><td class="n">${fmt(A.dl[j])}</td><td class="n">${A.pd[j]}%</td></tr></table>`
-    + miniSplit(A.canc[j], A.dl[j], A.pc[j] ? A.canc[j] / (A.pc[j] / 100) : A.pd[j] ? A.dl[j] / (A.pd[j] / 100) : A.canc[j] + A.dl[j], 'Its flights that day')
+    + miniSplit(A.canc[j], A.dl[j], A.pc[j] ? A.canc[j] / (A.pc[j] / 100) : A.pd[j] ? A.dl[j] / (A.pd[j] / 100) : A.canc[j] + A.dl[j], 'Its flights that day', [A.pc[j], A.pd[j]])
     + miniBars(d3.range(NDAY).map(d => days[d] == null ? null : A[col][days[d]]), A.day[j], `${mc ? 'Cancelled' : 'Delayed'}, ${kind ? 'arriving' : 'departing'} (bars) and ${kind ? 'departing' : 'arriving'} (outline)`,
       d3.range(NDAY).map(d => other[d] == null ? null : A[col][other[d]]));
 }
@@ -394,7 +399,8 @@ function miniBars(vals, cur, title, ghost) {
   });
   return `<div class="mt">${title}</div><svg class="mini" width="${W}" height="${H + 16}" viewBox="0 0 ${W} ${H + 16}">${g}</svg>`;
 }
-function miniSplit(c, d, total, title) {
+function miniSplit(c, d, total, title, src) {   // src: [% cancelled, % late] as reported, so labels match the source exactly
+  if (src) { c = src[0]; d = src[1]; total = Math.max(100, c + d); }
   total = Math.max(total, c + d) || 1;
   const parts = [[c, 'Cancelled', 'var(--accent)'], [d, 'Late', 'color-mix(in srgb, var(--accent) 45%, transparent)'], [total - c - d, 'On time', 'var(--line)']];
   return `<div class="mt">${title}</div><div class="split">${parts.map(([v, , col]) => `<span style="width:${(v / total * 100).toFixed(1)}%;background:${col}"></span>`).join('')}</div>
@@ -479,13 +485,13 @@ function renderAgg() {
 }
 
 function renderBy() {
-  const ev = new Map(), est = new Map();
-  scan('airline', i => { const a = D.dims.airline[i]; ev.set(a, (ev.get(a) || 0) + val(i)); est.set(a, (est.get(a) || 0) + D.est[i]); });
+  const ev = new Map(), est = new Map(), one = new Map();   // one: the row index when an airline has a single row, so its share matches the source
+  scan('airline', i => { const a = D.dims.airline[i]; ev.set(a, (ev.get(a) || 0) + val(i)); est.set(a, (est.get(a) || 0) + D.est[i]); one.set(a, one.has(a) ? -1 : i); });
   const rows = [...ev].filter(d => d[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10).map(d => d[0]);
   const el = $('byChart'), W = el.clientWidth || 500, rh = 24, lw = Math.min(150, W * 0.3), H = rows.length * rh + 22, half = (W - lw - 50) / 2;
   if (!rows.length) { el.innerHTML = '<div class="empty">No airline in the record matches these filters.</div>'; return; }
   const a = d3.scaleLinear().domain([0, d3.max(rows, k => ev.get(k))]).range([0, half - 40]);
-  const rate = k => ev.get(k) / est.get(k) * 100;
+  const rate = k => one.get(k) >= 0 ? D[M().pct][one.get(k)] : ev.get(k) / est.get(k) * 100;
   const b = d3.scaleLinear().domain([0, d3.max(rows, rate)]).range([0, half - 34]);
   el.innerHTML = '';
   const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
@@ -589,27 +595,28 @@ function buildScenes() {
   const big = fri.filter(i => D.dims.region[i] === 0 && D.dims.type[i] !== 2).slice(0, 4);
   const sat = d3.range(D.n).filter(i => D.day[i] === 3 && us(i)).sort((a, b) => D.dl[b] - D.dl[a])[0];
   const last = NDAY - 1;
+  const lc = d => d3.sum(d3.range(D.n).filter(i => D.day[i] === d), i => D.canc[i]), ld = d => d3.sum(d3.range(D.n).filter(i => D.day[i] === d), i => D.dl[i]);
   const B = (d0, d1, measure = 'canc') => ({ d0, d1, measure, board: 'air' });
   return [
-    { title: 'An ordinary Wednesday', body: `On Wednesday 11 November, <b>${fmt(t.canc[0])}</b> flights were cancelled around the world and <b>${fmt(t.delays[0])}</b> ran late. Only ${fmt(t.cancUS[0])} of the cancellations touched the US.`,
-      state: B(0, 0), hl: null },
-    { title: 'Friday the 13th', body: `A fault in air traffic control equipment led the FAA to stop every US departure for more than four hours, the longest nationwide ground stop in 25 years. <b>${fmt(t.canc[G])}</b> flights were cancelled worldwide, ${(t.canc[G] / t.canc[G - 1]).toFixed(1)}× Thursday, and <b>${pct(t.cancUS[G] / t.canc[G] * 100)}</b> of them were US flights.`,
-      state: B(G, G), hl: null },
+    { title: 'An ordinary Wednesday', body: `On Wednesday 11 November, <b>${fmt(t.canc[0])}</b> flights were cancelled around the world and <b>${fmt(t.delays[0])}</b> ran late. The airlines on this board account for ${fmt(lc(0))} of those cancellations and ${fmt(ld(0))} of the late flights. Only ${fmt(t.cancUS[0])} cancellations were flights in, into or out of the US.`,
+      state: B(0, 0), hl: null, big: [fmt(t.canc[0]), 'flights cancelled worldwide'] },
+    { title: 'Friday the 13th', body: `A fault in air traffic control equipment led the FAA to stop every US departure for more than four hours. <b>${fmt(t.canc[G])}</b> flights were cancelled worldwide (${fmt(lc(G))} of them by the airlines on this board), ${(t.canc[G] / t.canc[G - 1]).toFixed(1)}× Thursday, and <b>${pct(t.cancUS[G] / t.canc[G] * 100)}</b> of them were flights in, into or out of the US.`,
+      state: B(G, G), hl: null, big: [fmt(t.canc[G]), `cancelled worldwide, ${(t.canc[G] / t.canc[G - 1]).toFixed(1)}× Thursday`] },
     { title: 'Who stayed on the ground', body: `${top3.map(i => `<b>${airName(i)}</b> ${fmt(D.canc[i])}`).join(', ')}. American cancelled about <b>${D.pc[top3[0]]}%</b> of its flights that day: every one a plane of people who didn’t leave.`,
-      state: B(G, G), hl: i => top3.includes(i) },
+      state: B(G, G), hl: i => top3.includes(i), big: [fmt(D.canc[top3[0]]), `${airName(top3[0])} flights cancelled`] },
     { title: 'The smaller planes behind them', body: `Regional and commuter airlines, many flying short routes for the big brands, cancelled <b>${fmt(reg)}</b> flights on Friday: <b>${pct(reg / friList * 100)}</b> of all listed cancellations. Their travellers often had the fewest other ways home.`,
-      state: B(G, G), hl: i => D.dims.type[i] === 2 },
-    { title: 'Saturday: late, not cancelled', body: `Cancellations fell to ${fmt(t.canc[3])}, but <b>${fmt(t.delays[3])}</b> flights ran late worldwide, the most of the four days, as planes and crews were still out of place. <b>${airName(sat)}</b> ran ${D.pd[sat]}% of its Saturday flights late.`,
-      state: B(3, 3, 'dl'), hl: i => big.some(j => D.dims.airline[j] === D.dims.airline[i]) },
+      state: B(G, G), hl: i => D.dims.type[i] === 2, big: [fmt(reg), 'regional flights cancelled'] },
+    { title: 'Saturday: late, not cancelled', body: `Cancellations fell to ${fmt(t.canc[3])}, but <b>${fmt(t.delays[3])}</b> flights ran late worldwide (${fmt(ld(3))} with the airlines on this board), the most of the four days, as planes and crews were still out of place. <b>${airName(sat)}</b> ran ${D.pd[sat]}% of its Saturday flights late.`,
+      state: B(3, 3, 'dl'), hl: i => big.some(j => D.dims.airline[j] === D.dims.airline[i]), big: [fmt(t.delays[3]), 'flights late worldwide'] },
     { title: 'Now explore', body: 'Pick days in the dock, an airline or a region above, switch the board to airports, or press play. Hover any row or bar for its day-by-day picture.',
-      state: B(0, last), hl: null }
+      state: B(0, last), hl: null, big: ['✈', 'your turn'] }
   ];
 }
 function startStory() { if (playing) togglePlay(); SCENES = buildScenes(); story = { k: 0 }; $('storyBtn').setAttribute('aria-pressed', 'true'); showScene(); }
 function showScene() {
   const sc = SCENES[story.k], el = $('story');
   Object.assign(S, sc.state); storyHL = sc.hl; renderAll();
-  el.innerHTML = `<div class="step">${story.k + 1} / ${SCENES.length}</div><h3>${sc.title}</h3><p>${sc.body}</p>
+  el.innerHTML = `<div class="sbig"><b>${sc.big[0]}</b><span>${sc.big[1]}</span></div><div class="step"><span class="salert">${story.k === SCENES.length - 1 ? 'Now boarding' : 'Flight alert'}</span>Scene ${story.k + 1} of ${SCENES.length}</div><h3>${sc.title}</h3><p>${sc.body}</p>
     <div class="nav"><button class="primary" id="sNext" type="button">${story.k < SCENES.length - 1 ? 'Next' : 'Explore'}</button><button id="sSkip" type="button">Skip</button></div>
     <div class="bars">${SCENES.map((_, k) => `<i class="${k <= story.k ? 'done' : ''}"></i>`).join('')}</div>`;
   el.classList.add('on'); $('storyLabel').textContent = `Story ${story.k + 1}/${SCENES.length}`;

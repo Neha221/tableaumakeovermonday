@@ -1,4 +1,4 @@
-# Using "When the Sky Went Quiet" as an overlay on a Tableau dashboard
+# Using "Grounded & Delayed: Four Days of Global Flight Disruptions" as an overlay on a Tableau dashboard
 
 The app is a normal web page, so Tableau shows it through a **Web Page** object. An overlay is a *floating* Web Page object that sits on top of your dashboard. You can toggle it with a Show/Hide button, and your dashboard's own actions can drive it.
 
