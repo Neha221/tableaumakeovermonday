@@ -186,7 +186,8 @@ const Hero = (() => {
   const W = 1280, H = 720, LINE = 640, VIEW = [40, 700];
   let cv, ctx, off, octx, dpr = 1, cw = 0, ch = 0, base = { s: 1, ox: 0, oy: 0 }, tr = d3.zoomIdentity, zoom, sel;
   let mask = null, n = 0, running = false, glow = 0, hlFn = null, hover = -1, qt = null, userZoomed = false, digitsX = [];
-  let ROCKETS = [], STARS = [];
+  let ROCKETS = [], STARS = [], AMB = [], nextAmb = 0;
+  const ambR = rng(1231);
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let X, Y, FX, FY, TX, TY, T0, DUR, ARC, A, AT, VIS, R, JIT, ORD, SX;
   const cache = {};
@@ -301,6 +302,40 @@ const Hero = (() => {
   function highlight(fn) { hlFn = fn; applyAlpha(); }
   function reset() { for (let i = 0; i < n; i++) { VIS[i] = 0; A[i] = 0; } glow = 0; ROCKETS = []; }
 
+  // background: faint, real-looking fireworks far behind the year. Decoration only, never data:
+  // dim, unglowed, drawn under the grains. Seeded, off under reduced motion.
+  function drawAmbient(now) {
+    if (calm) return;
+    if (now > nextAmb) {
+      const h = [25, 95, 150, 205, 268, 335][Math.floor(ambR() * 6)], col = d3.hcl(h, 55, 80).formatRgb();
+      const side = ambR(), cx = side < 0.7 ? (ambR() < 0.5 ? -60 + ambR() * 300 : W - 240 + ambR() * 300) : 200 + ambR() * (W - 400), cy = 30 + ambR() * 300, x0 = cx + (ambR() - 0.5) * 80;
+      const parts = d3.range(90).map(() => ({ a: ambR() * 6.2832, v: 120 + ambR() * 110, f: ambR() }));
+      AMB.push({ cx, cy, x0, col, t0: now, rise: 900 + ambR() * 500, life: 2400 + ambR() * 900, parts, size: 0.7 + ambR() * 0.6 });
+      nextAmb = now + 700 + ambR() * 1400;
+    }
+    AMB = AMB.filter(b => now < b.t0 + b.rise + b.life);
+    ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
+    for (const b of AMB) {
+      const t = now - b.t0;
+      if (t < b.rise) { // the shell climbing, a thin dim streak
+        const u = t / b.rise, p = 1 - (1 - u) ** 2, y = 720 - (720 - b.cy) * p, x = b.x0 + (b.cx - b.x0) * p;
+        ctx.globalAlpha = 0.18; ctx.strokeStyle = b.col; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(x, y + 30); ctx.lineTo(x, y); ctx.stroke(); continue;
+      }
+      const s = (t - b.rise) / 1000, L = b.life / 1000, fade = Math.max(0, 1 - s / L) ** 1.6;
+      ctx.strokeStyle = b.col; ctx.lineWidth = 2.4;
+      const pos = (pt, tt) => { const d = pt.v * b.size * (1 - Math.exp(-2.2 * tt)) / 2.2; return [b.cx + Math.cos(pt.a) * d, b.cy + Math.sin(pt.a) * d + 22 * tt * tt]; };
+      for (const pt of b.parts) {
+        const fl = s > L * 0.55 ? 0.5 + 0.5 * Math.sin(now * 0.03 + pt.f * 40) : 1;
+        ctx.globalAlpha = 0.55 * fade * fl;
+        const [x, y] = pos(pt, s), [x1, y1] = pos(pt, Math.max(0, s - 0.16));
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x, y); ctx.stroke();
+      }
+      if (s < 0.25) { ctx.globalAlpha = 0.25 * (1 - s / 0.25); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.cx, b.cy, 14 * b.size, 0, 6.2832); ctx.fill(); }
+    }
+    ctx.restore();
+  }
+
   function kick() { if (!running) { running = true; requestAnimationFrame(frame); } }
   const ease = t => 1 - (1 - t) ** 3;
 
@@ -338,6 +373,7 @@ const Hero = (() => {
     ctx.fillStyle = '#fff';
     for (const [sx, sy, sr, ph] of STARS) { ctx.globalAlpha = 0.18 + 0.3 * (calm ? 0.5 : 0.5 + 0.5 * Math.sin(now * 0.0012 + ph)); ctx.beginPath(); ctx.arc(sx, sy, sr / Math.sqrt(tr.k), 0, 6.2832); ctx.fill(); }
     ctx.globalAlpha = 1;
+    drawAmbient(now);
     ctx.fillStyle = 'rgba(244,243,248,.92)'; ctx.fillRect(-4000, LINE + 4, W + 8000, 30);
     ctx.font = '400 22px Anton, Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#121016';
     if (S.layout === 'regions') {
