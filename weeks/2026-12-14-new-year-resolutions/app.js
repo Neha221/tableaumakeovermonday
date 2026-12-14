@@ -321,7 +321,7 @@ const Hero = (() => {
         }
       } else { X[i] = TX[i]; Y[i] = TY[i]; if (VIS[i]) settled++; }
     }
-    if (ROCKETS.length) { busy = true; ROCKETS = ROCKETS.filter(r => now < r.t1 + 500); }
+    if (ROCKETS.length) { busy = true; ROCKETS = ROCKETS.filter(r => now < r.t1 + 900); }
     const gT = anyVis ? (flying || ROCKETS.length ? 0.35 : 1) : 0;
     if (Math.abs(gT - glow) > 0.01) { glow += (gT - glow) * (gT > glow ? 0.035 : 0.12); busy = true; } else glow = gT;
 
@@ -363,6 +363,21 @@ const Hero = (() => {
         octx.beginPath(); octx.arc(X[i], Y[i], r, 0, 6.2832); octx.fill();
       }
     }
+    // sparkle: settled grains catch the light in turn, a white four-point glint that flares and fades
+    if (!calm && glow > 0.5) {
+      octx.strokeStyle = '#fff'; octx.fillStyle = '#fff'; octx.lineCap = 'round';
+      for (let i = 0; i < n; i++) {
+        if (!VIS[i] || A[i] < 0.5 || Number.isNaN(X[i]) || (T0[i] && now < T0[i] + DUR[i])) continue;
+        const s = (now / 2600 + JIT[i] * 13.7) % 1;
+        if (s > 0.045) continue;
+        const f = Math.sin(Math.PI * s / 0.045) * A[i] * glow, L = R[i] * (1.8 + 3 * f);
+        octx.globalAlpha = f; octx.lineWidth = Math.max(0.5, R[i] * 0.35);
+        octx.beginPath(); octx.moveTo(X[i] - L, Y[i]); octx.lineTo(X[i] + L, Y[i]); octx.moveTo(X[i], Y[i] - L); octx.lineTo(X[i], Y[i] + L); octx.stroke();
+        octx.globalAlpha = f * 0.6; const d = L * 0.45;
+        octx.beginPath(); octx.moveTo(X[i] - d, Y[i] - d); octx.lineTo(X[i] + d, Y[i] + d); octx.moveTo(X[i] - d, Y[i] + d); octx.lineTo(X[i] + d, Y[i] - d); octx.stroke();
+        octx.globalAlpha = f; octx.beginPath(); octx.arc(X[i], Y[i], R[i] * 0.9, 0, 6.2832); octx.fill();
+      }
+    }
     // rockets climbing from the start line, then a flash where each shell bursts
     for (const rk of ROCKETS) {
       if (now < rk.t0) continue;
@@ -375,9 +390,15 @@ const Hero = (() => {
         octx.beginPath(); octx.moveTo(x0, y0); octx.lineTo(x, y); octx.stroke();
         octx.fillStyle = '#fff'; octx.beginPath(); octx.arc(x, y, 2.6, 0, 6.2832); octx.fill();
       } else {
-        const q = (now - rk.t1) / 500, rad = 6 + (18 + 40 * rk.big) * ease(q);
+        const q = Math.min(1, (now - rk.t1) / 900), rad = 6 + (18 + 40 * rk.big) * ease(q);
         octx.globalAlpha = (1 - q) * 0.9; octx.fillStyle = '#fff'; octx.beginPath(); octx.arc(rk.x1, rk.y1, 5 * (1 - q) + 1, 0, 6.2832); octx.fill();
         octx.globalAlpha = (1 - q) * 0.6; octx.strokeStyle = col; octx.lineWidth = 2; octx.beginPath(); octx.arc(rk.x1, rk.y1, rad, 0, 6.2832); octx.stroke();
+        octx.fillStyle = '#fff'; // glitter: specks thrown out of the burst that drift down and flicker
+        for (let j = 0; j < 14; j++) {
+          const a = j * 0.449 + rk.x1, dist = rad * (0.8 + 0.5 * ((j * 37) % 10) / 10);
+          octx.globalAlpha = (1 - q) * (0.5 + 0.5 * Math.sin(now * 0.05 + j * 2.1));
+          octx.beginPath(); octx.arc(rk.x1 + Math.cos(a) * dist, rk.y1 + Math.sin(a) * dist + 26 * q * q, 1.3, 0, 6.2832); octx.fill();
+        }
       }
     }
     octx.globalAlpha = 1;
@@ -399,7 +420,7 @@ const Hero = (() => {
     const hud = `${span}<span>${fmt(settled)} ${settled === 1 ? 'promise' : 'promises'} in place${flying ? ' · ' + fmt(flying) + ' on the way' : ''}</span>`;
     if ($('hud').innerHTML !== hud) $('hud').innerHTML = hud;
     if (busy) requestAnimationFrame(frame);
-    else if (anyVis && !calm && !document.hidden) setTimeout(() => requestAnimationFrame(frame), 70); // gentle twinkle while idle
+    else if (anyVis && !calm && !document.hidden) setTimeout(() => requestAnimationFrame(frame), 40); // twinkle and sparkle while idle
     else running = false;
   }
 
