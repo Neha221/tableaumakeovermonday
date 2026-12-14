@@ -212,3 +212,23 @@ html.hero-only .masthead { display: none; }
 @keyframes marquee-shimmer { to { background-position: 220% 0; } }
 :root[data-theme="light"] .marquee h1 .t { filter: drop-shadow(0 1px 0 rgba(0,0,0,.25)); }
 :root[data-theme="light"] .marquee h1 .b { color: var(--text); }
+
+/* NEHA (14 Dec): fit the whole page into the browser window (built for a 1000 × 800 Tableau Web Page object).
+   The page is a column: headline, then the stage, whose fireworks screen takes whatever height is left. */
+html, body { height: 100%; }
+.viz-root { height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; padding: 8px 16px 6px; overflow: hidden; }
+.viz-root > * { flex: none; }
+.marquee { padding: 4px 0 2px; margin-bottom: 8px; }
+.marquee .kicker { margin-bottom: 4px; font-size: 11px; }
+.marquee h1 .t { font-size: clamp(40px, min(8vw, 8.5vh), 104px); }
+.marquee h1 .b { font-size: clamp(12px, min(1.7vw, 2vh), 20px); }
+.viz-root > .stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.stage > * { flex: none; }
+.stage > .hero, html.hero-only .stage > .hero { flex: 1 1 auto; height: auto; min-height: 220px; margin-top: 6px; }
+.chartbar { padding-top: 8px; padding-bottom: 0; }
+.story { margin-top: 6px; }
+.story .fig { font-size: clamp(28px, 3.2vw, 42px); }
+.dock { margin-top: 6px; margin-bottom: 8px; }
+.foot { margin-top: 6px; padding-top: 5px; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.hero-only .viz-root { padding: 0; }
+@media (max-height: 560px) { .viz-root { height: auto; overflow: visible; } .stage > .hero { height: 420px; flex: none; } }
