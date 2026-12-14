@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Start Line: 5,002 Promises for a New Year</title>
+<meta name="claude:search" content="An animated, movie-trailer style data app of 5,002 New Year's resolution tweets. Glowing grains fly up from a running-track start line and fill a giant 2026, coloured in shades by type of promise. Zoom in and out, hover a grain to read the promise, filter and play the countdown.">
+<meta name="description" content="5,002 New Year's resolutions tweeted across the US, each one a glowing grain that leaves the start line and fills the year. Makeover Monday, 14 December 2026.">
+<link rel="preload" href="vendor/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="viz-root">
+  <header class="masthead">
+    <div class="titleblock">
+      <h1 id="title">The Start Line: 5,002 Promises for a New Year</h1>
+      <p class="sub" id="subtitle"></p>
+    </div>
+    <div class="kpis" id="kpis" role="group" aria-label="Totals for the chosen days and filters"></div>
+  </header>
+
+  <nav class="toolbar" id="filters" aria-label="Filters">
+    <span class="tlabel">Filter</span>
+    <span id="filterPills"></span>
+    <button class="clearall" id="reset" type="button">Clear all</button>
+    <button class="themebtn" id="themeBtn" type="button">☀ Light</button>
+  </nav>
+
+  <section class="stage" id="stage">
+    <div class="chartbar">
+      <div class="seg" id="layoutSeg" role="group" aria-label="Layout">
+        <button type="button" data-v="countdown">The countdown</button>
+        <button type="button" data-v="regions">Four regions</button>
+      </div>
+      <label class="fsel plain"><span>Colour by</span><select id="colorSel"></select></label>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="story" id="story" role="region" aria-live="polite" aria-label="Story"></div>
+    <div class="hero" id="hero">
+      <canvas id="cv" role="img" aria-label="Grains of New Year promises filling the number 2026"></canvas>
+      <div class="lb top"><div class="hud" id="hud"></div></div>
+      <div class="lb bot"></div>
+      <div class="titlecard" id="titlecard"></div>
+      <div class="zoomctl" role="group" aria-label="Zoom">
+        <button type="button" id="zin" aria-label="Zoom in">+</button>
+        <button type="button" id="zout" aria-label="Zoom out">−</button>
+        <button type="button" id="zfit" aria-label="Show the whole year">⤢</button>
+      </div>
+      <aside class="card" id="card" hidden></aside>
+    </div>
+    <div class="dock" id="dock">
+      <button class="dockbtn" id="storyBtn" type="button" aria-pressed="false">▤ <span id="storyLabel">Watch the trailer</span></button>
+      <button class="play" id="play" type="button" aria-label="Play the countdown">▶</button>
+      <div class="timeline" id="timeline"></div>
+      <div class="yearread"><b id="dayText"></b><small>drag or click days</small></div>
+    </div>
+    <p class="note" id="heroNote"></p>
+  </section>
+
+  <p class="insight" id="insight"></p>
+
+  <h2 class="deeper">Understanding the promises</h2>
+  <section class="grid2">
+    <article class="panel">
+      <h2>What did people promise?</h2>
+      <p class="hint">Each source category, grouped into six types. Click a bar to filter.</p>
+      <div id="catChart"></div>
+    </article>
+    <article class="panel">
+      <h2>When did they say it out loud?</h2>
+      <p class="hint">Promises per day, split by the colour you chose above. Click a day to choose it.</p>
+      <div id="dayChart"></div>
+    </article>
+    <article class="panel">
+      <h2>Do women and men hope for different things?</h2>
+      <p class="hint">Share of each group's promises. Click a row to filter by type.</p>
+      <div id="genderChart"></div>
+    </article>
+    <article class="panel">
+      <h2>Does where you live change the hope?</h2>
+      <p class="hint">Share of each region's promises; the stronger the shade, the larger the share. Click a cell to filter.</p>
+      <div id="regionChart"></div>
+    </article>
+    <article class="panel wide">
+      <h2>In their own words</h2>
+      <p class="hint">A handful of promises from the current view. Handles are hidden and strong language is softened.</p>
+      <div id="quotes" class="quotes"></div>
+      <button class="linkbtn" id="shuffle" type="button">Show me others</button>
+    </article>
+  </section>
+  <p class="tablerow"><button class="linkbtn" id="tableBtn" type="button">View the promises</button> · <button class="linkbtn" id="csvBtn" type="button">Download CSV</button></p>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+<dialog id="tableDlg"><form method="dialog"><h3 id="tableTitle">Promises</h3><div id="tableWrap"></div><button>Close</button></form></dialog>
+<div class="tip" id="tip" role="tooltip"></div>
+<script src="vendor/d3.min.js"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
