@@ -237,10 +237,12 @@ const Hero = (() => {
     const rnd = Float32Array.from({ length: n }, () => R0());
     const place = (ids, px, rad, ord0) => { const t = pick(px, ids.length); ids.forEach((i, k) => { out.x[i] = t[k][0] + (rnd[i] - 0.5) * 1.6; out.y[i] = t[k][1]; out.r[i] = rad; out.ord[i] = ord0 + k; }); };
     if (layout === 'regions') {
+      // one grain size everywhere (NEHA: density is the only difference): sized so the most crowded digit just fills
       let o = 0;
+      const rad = d3.min(mask, (dg, di) => 0.5 * Math.sqrt(dg.px.length * 4 / D.region.filter(r => r === di).length));
       mask.forEach((dg, di) => {
         const ids = d3.range(n).filter(i => D.region[i] === di).sort((a, b) => ORDER[colorBy].indexOf(D[colorBy][a]) - ORDER[colorBy].indexOf(D[colorBy][b]) || rnd[a] - rnd[b]);
-        place(ids, dg.px, 0.5 * Math.sqrt(dg.px.length * 4 / ids.length), o); o += ids.length;
+        place(ids, dg.px, rad, o); o += ids.length;
       });
     } else {
       const all = mask.flatMap(d => d.px), ids = d3.range(n).sort((a, b) => D.day[a] - D.day[b] || rnd[a] - rnd[b]);
@@ -355,7 +357,7 @@ const Hero = (() => {
       for (let i = 0; i < n; i++) {
         if (D[key][i] !== c || A[i] < 0.01 || Number.isNaN(X[i])) continue;
         const fly = T0[i] && now < T0[i] + DUR[i];
-        const r = R[i] * (0.78 + JIT[i] * 0.44) * (fly ? 1.25 : 1);
+        const r = R[i] * (fly ? 1.25 : 1);
         if (fly && ARC[i] === 0) { // spark streak behind each grain as the shell opens
           const u0 = Math.max(0, (now - T0[i]) / DUR[i] - 0.16), e0 = ease(u0);
           octx.globalAlpha = A[i] * 0.55; octx.strokeStyle = cols[c]; octx.lineWidth = r * 1.1; octx.lineCap = 'round';
