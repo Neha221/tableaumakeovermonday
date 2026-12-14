@@ -33,7 +33,7 @@ https://neha221.github.io/tableaumakeovermonday/weeks/2026-12-14-new-year-resolu
 | `bg=transparent` | Removes the page background. See the note in step 5. |
 | `hue=32&chroma=62` | Overrides the week's single hue (for previews or matching a dashboard). |
 
-Any filter, day or colour in the URL also skips the trailer story automatically.
+Any filter, day or colour in the URL also skips the trailer story automatically. The page shows no filter controls (NEHA kept only the headline, the fireworks and the story), so URL parameters are the way to filter it from a dashboard.
 
 ## 2. Add the floating Web Page object
 

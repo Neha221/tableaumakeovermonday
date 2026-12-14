@@ -173,11 +173,10 @@ function renderLegend() {
     if (S.f[key] >= 0 && S.f[key] !== k) b.classList.add('off');
     b.onmouseenter = () => Hero.highlight(i => D[key][i] === k);
     b.onmouseleave = () => Hero.highlight(storyHL);
-    b.onclick = () => { S.f[key] = S.f[key] === k ? -1 : k; update(); };
     L.appendChild(b);
   });
   if (!L.children.length) L.innerHTML = '<span class="rl">No promises match these filters</span>';
-  else L.insertAdjacentHTML('beforeend', '<span class="rl" style="font-size:11px">hover to highlight · click to filter</span>');
+  else L.insertAdjacentHTML('beforeend', '<span class="rl" style="font-size:11px">hover to highlight</span>');
 }
 
 // ================= HERO: the trailer stage =================
@@ -185,6 +184,8 @@ const Hero = (() => {
   const W = 1280, H = 720, LINE = 640, VIEW = [40, 700];
   let cv, ctx, off, octx, dpr = 1, cw = 0, ch = 0, base = { s: 1, ox: 0, oy: 0 }, tr = d3.zoomIdentity, zoom, sel;
   let mask = null, n = 0, running = false, glow = 0, hlFn = null, hover = -1, qt = null, userZoomed = false, digitsX = [];
+  let ROCKETS = [], STARS = [];
+  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let X, Y, FX, FY, TX, TY, T0, DUR, ARC, A, AT, VIS, R, JIT, ORD, SX;
   const cache = {};
 
@@ -196,6 +197,7 @@ const Hero = (() => {
     X = F(); Y = F(); FX = F(); FY = F(); TX = F(); TY = F(); T0 = new Float64Array(n); DUR = F(); ARC = F(); A = F(); AT = F(); R = F(); JIT = F(); SX = F();
     VIS = new Uint8Array(n); ORD = new Int32Array(n);
     const r = rng(2026); for (let i = 0; i < n; i++) { JIT[i] = r(); SX[i] = 40 + r() * (W - 80); }
+    STARS = d3.range(240).map(() => [r() * (W + 800) - 400, r() * (LINE - 20) - 200, 0.5 + r() * 1.1, r() * 6.28]);
     mask = buildMask();
     zoom = d3.zoom().scaleExtent([1, 10]).on('zoom', e => { tr = e.transform; if (e.sourceEvent) { userZoomed = true; unpinIfDrag(e); } kick(); })
       .on('start', e => { if (e.sourceEvent && e.sourceEvent.type === 'mousedown') cv.classList.add('drag'); })
@@ -203,6 +205,7 @@ const Hero = (() => {
     sel = d3.select(cv).call(zoom);
     cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerleave', () => { hover = -1; hideTip(); kick(); });
     cv.addEventListener('click', onClick);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
     resize();
   }
   function unpinIfDrag() { hideTip(); }
@@ -264,7 +267,7 @@ const Hero = (() => {
       const nx = tg.x[i], ny = tg.y[i];
       R[i] = tg.r[i]; ORD[i] = tg.ord[i];
       if (o.instant) { X[i] = TX[i] = nx; Y[i] = TY[i] = ny; T0[i] = 0; DUR[i] = 1; A[i] = v ? 1 : 0; }
-      else if (v && !was) newly.push(i);
+      else if (v && !was) { TX[i] = nx; TY[i] = ny; newly.push(i); }
       else if (v && (TX[i] !== nx || TY[i] !== ny)) { // regroup: fly from where it is now
         FX[i] = X[i]; FY[i] = Y[i]; TX[i] = nx; TY[i] = ny; ARC[i] = 40 + JIT[i] * 80;
         T0[i] = now + (1 - ny / H) * 500 + JIT[i] * 250; DUR[i] = 900 + JIT[i] * 400; moved = true;
@@ -277,17 +280,22 @@ const Hero = (() => {
     kick();
   }
   // grains leave the start line: lower targets first, so the year fills from the bottom
+  // fireworks: nearby grains share one shell. A rocket climbs from the start line, bursts,
+  // and its grains spray out to their places in the year. Later shells come faster, like a finale.
   function launch(ids, spread, start) {
-    ids.sort((a, b) => ORD[a] - ORD[b]);
-    ids.forEach((i, k) => {
-      FX[i] = SX[i]; FY[i] = LINE + 8; ARC[i] = 120 + JIT[i] * 200; A[i] = 1;
-      T0[i] = start + (ids.length > 1 ? k / (ids.length - 1) : 0) * spread; DUR[i] = 1000 + JIT[i] * 700;
-      X[i] = FX[i]; Y[i] = FY[i];
+    const cells = new Map();
+    ids.forEach(i => { const key = Math.floor(TX[i] / 70) * 1000 + Math.floor(TY[i] / 70); if (!cells.has(key)) cells.set(key, []); cells.get(key).push(i); });
+    const shells = [...cells.values()].sort((a, b) => JIT[a[0]] - JIT[b[0]]);
+    shells.forEach((g, k) => {
+      const u = shells.length > 1 ? k / (shells.length - 1) : 0, tb = start + spread * (1 - (1 - u) ** 1.6) + 620;
+      const cx = d3.mean(g, i => TX[i]), cy = d3.mean(g, i => TY[i]);
+      ROCKETS.push({ x0: cx + (JIT[g[0]] - 0.5) * 120, y0: LINE + 4, x1: cx, y1: cy, t0: tb - 620, t1: tb, c: D[S.colorBy][g[0]], big: Math.min(1, g.length / 40) });
+      g.forEach(i => { FX[i] = cx; FY[i] = cy; ARC[i] = 0; A[i] = 1; T0[i] = tb; DUR[i] = 650 + JIT[i] * 700; X[i] = NaN; });
     });
   }
   function applyAlpha() { const f = hlFn; for (let i = 0; i < n; i++) AT[i] = VIS[i] ? (f ? (f(i) ? 1 : 0.1) : 1) : 0; kick(); }
   function highlight(fn) { hlFn = fn; applyAlpha(); }
-  function reset() { for (let i = 0; i < n; i++) { VIS[i] = 0; A[i] = 0; } glow = 0; }
+  function reset() { for (let i = 0; i < n; i++) { VIS[i] = 0; A[i] = 0; } glow = 0; ROCKETS = []; }
 
   function kick() { if (!running) { running = true; requestAnimationFrame(frame); } }
   const ease = t => 1 - (1 - t) ** 3;
@@ -304,20 +312,28 @@ const Hero = (() => {
         busy = true;
         if (now < T0[i]) { X[i] = NaN; continue; }   // waiting on the start line
         flying++;
-        const e = ease((now - T0[i]) / DUR[i]), mx = (FX[i] + TX[i]) / 2, my = Math.min(FY[i], TY[i]) - ARC[i];
-        X[i] = (1 - e) ** 2 * FX[i] + 2 * (1 - e) * e * mx + e * e * TX[i];
-        Y[i] = (1 - e) ** 2 * FY[i] + 2 * (1 - e) * e * my + e * e * TY[i];
+        const e = ease((now - T0[i]) / DUR[i]);
+        if (ARC[i] === 0) { X[i] = FX[i] + (TX[i] - FX[i]) * e; Y[i] = FY[i] + (TY[i] - FY[i]) * e + Math.sin(Math.PI * e) * 7; }
+        else {
+          const mx = (FX[i] + TX[i]) / 2, my = Math.min(FY[i], TY[i]) - ARC[i];
+          X[i] = (1 - e) ** 2 * FX[i] + 2 * (1 - e) * e * mx + e * e * TX[i];
+          Y[i] = (1 - e) ** 2 * FY[i] + 2 * (1 - e) * e * my + e * e * TY[i];
+        }
       } else { X[i] = TX[i]; Y[i] = TY[i]; if (VIS[i]) settled++; }
     }
-    const gT = anyVis ? (flying ? 0.3 : 1) : 0;
+    if (ROCKETS.length) { busy = true; ROCKETS = ROCKETS.filter(r => now < r.t1 + 500); }
+    const gT = anyVis ? (flying || ROCKETS.length ? 0.35 : 1) : 0;
     if (Math.abs(gT - glow) > 0.01) { glow += (gT - glow) * (gT > glow ? 0.035 : 0.12); busy = true; } else glow = gT;
 
     // backdrop: black screen, faint track lanes, START line, ghost of the year
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cw, ch);
     ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * tx, dpr * ty);
-    ctx.fillStyle = '#0b0a0e'; ctx.fillRect(-4000, -4000, W + 8000, H + 8000);
-    ctx.strokeStyle = 'rgba(255,255,255,.045)'; ctx.lineWidth = 1.5 / tr.k;
-    for (let y = 100; y < LINE - 20; y += 120) { ctx.beginPath(); ctx.moveTo(-4000, y); ctx.lineTo(W + 4000, y); ctx.stroke(); }
+    ctx.fillStyle = '#05060d'; ctx.fillRect(-4000, -4000, W + 8000, H + 8000);
+    const sky = ctx.createLinearGradient(0, 0, 0, LINE); sky.addColorStop(0, 'rgba(40,44,90,0)'); sky.addColorStop(1, 'rgba(60,50,90,.22)');
+    ctx.fillStyle = sky; ctx.fillRect(-4000, 0, W + 8000, LINE);
+    ctx.fillStyle = '#fff';
+    for (const [sx, sy, sr, ph] of STARS) { ctx.globalAlpha = 0.18 + 0.3 * (calm ? 0.5 : 0.5 + 0.5 * Math.sin(now * 0.0012 + ph)); ctx.beginPath(); ctx.arc(sx, sy, sr / Math.sqrt(tr.k), 0, 6.2832); ctx.fill(); }
+    ctx.globalAlpha = 1;
     ctx.fillStyle = 'rgba(244,243,248,.92)'; ctx.fillRect(-4000, LINE + 4, W + 8000, 30);
     ctx.font = '400 22px Anton, Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#121016';
     if (S.layout === 'regions') {
@@ -337,9 +353,31 @@ const Hero = (() => {
       for (let i = 0; i < n; i++) {
         if (D[key][i] !== c || A[i] < 0.01 || Number.isNaN(X[i])) continue;
         const fly = T0[i] && now < T0[i] + DUR[i];
-        octx.globalAlpha = A[i] * (fly ? 0.95 : 1);
-        const r = R[i] * (0.78 + JIT[i] * 0.44) * (fly ? 1.3 : 1);
+        const r = R[i] * (0.78 + JIT[i] * 0.44) * (fly ? 1.25 : 1);
+        if (fly && ARC[i] === 0) { // spark streak behind each grain as the shell opens
+          const u0 = Math.max(0, (now - T0[i]) / DUR[i] - 0.16), e0 = ease(u0);
+          octx.globalAlpha = A[i] * 0.55; octx.strokeStyle = cols[c]; octx.lineWidth = r * 1.1; octx.lineCap = 'round';
+          octx.beginPath(); octx.moveTo(FX[i] + (TX[i] - FX[i]) * e0, FY[i] + (TY[i] - FY[i]) * e0 + Math.sin(Math.PI * e0) * 7); octx.lineTo(X[i], Y[i]); octx.stroke();
+        }
+        octx.globalAlpha = A[i] * (fly || calm || glow < 0.9 ? 1 : 0.8 + 0.2 * Math.sin(now * 0.004 + JIT[i] * 40));
         octx.beginPath(); octx.arc(X[i], Y[i], r, 0, 6.2832); octx.fill();
+      }
+    }
+    // rockets climbing from the start line, then a flash where each shell bursts
+    for (const rk of ROCKETS) {
+      if (now < rk.t0) continue;
+      const col = cols[rk.c] || '#fff';
+      if (now < rk.t1) {
+        const u = (now - rk.t0) / (rk.t1 - rk.t0), p = 1 - (1 - u) ** 2, p0 = 1 - (1 - Math.max(0, u - 0.3)) ** 2;
+        const x = rk.x0 + (rk.x1 - rk.x0) * p, y = rk.y0 + (rk.y1 - rk.y0) * p, x0 = rk.x0 + (rk.x1 - rk.x0) * p0, y0 = rk.y0 + (rk.y1 - rk.y0) * p0;
+        const g = octx.createLinearGradient(x0, y0, x, y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, col);
+        octx.globalAlpha = 0.9; octx.strokeStyle = g; octx.lineWidth = 2.2; octx.lineCap = 'round';
+        octx.beginPath(); octx.moveTo(x0, y0); octx.lineTo(x, y); octx.stroke();
+        octx.fillStyle = '#fff'; octx.beginPath(); octx.arc(x, y, 2.6, 0, 6.2832); octx.fill();
+      } else {
+        const q = (now - rk.t1) / 500, rad = 6 + (18 + 40 * rk.big) * ease(q);
+        octx.globalAlpha = (1 - q) * 0.9; octx.fillStyle = '#fff'; octx.beginPath(); octx.arc(rk.x1, rk.y1, 5 * (1 - q) + 1, 0, 6.2832); octx.fill();
+        octx.globalAlpha = (1 - q) * 0.6; octx.strokeStyle = col; octx.lineWidth = 2; octx.beginPath(); octx.arc(rk.x1, rk.y1, rad, 0, 6.2832); octx.stroke();
       }
     }
     octx.globalAlpha = 1;
@@ -360,7 +398,9 @@ const Hero = (() => {
     const span = S.d0 === S.d1 ? D.dict.day[S.d0] : `${D.dict.day[S.d0]} – ${D.dict.day[S.d1]}`;
     const hud = `${span}<span>${fmt(settled)} ${settled === 1 ? 'promise' : 'promises'} in place${flying ? ' · ' + fmt(flying) + ' on the way' : ''}</span>`;
     if ($('hud').innerHTML !== hud) $('hud').innerHTML = hud;
-    if (busy) requestAnimationFrame(frame); else running = false;
+    if (busy) requestAnimationFrame(frame);
+    else if (anyVis && !calm && !document.hidden) setTimeout(() => requestAnimationFrame(frame), 70); // gentle twinkle while idle
+    else running = false;
   }
 
   // ---- interaction ----
@@ -437,7 +477,7 @@ function renderDock() {
 // play = the countdown: each day's promises leave the start line together
 function play(auto) {
   if (playing) stopPlay();
-  const tick = 760, from = 0;
+  const tick = 900, from = 0;
   S.d0 = from; S.d1 = from - 1;
   Hero.reset(); Hero.sync({ instant: true });
   $('play').textContent = '❚❚'; $('play').setAttribute('aria-label', 'Pause');
@@ -484,7 +524,7 @@ function buildScenes() {
       layout: 'regions', days: [0, ND - 1], hl: i => D.type[i] === 2 },
     { fig: `${lo}–${hi}%`, sub: 'personal growth, every region', title: 'Four corners, one hope', body: `Each digit is one region, west to east, and the layers look almost alike: personal growth fills between <b>${lo}% and ${hi}%</b> of every one.`,
       layout: 'regions', days: [0, ND - 1], hl: null },
-    { fig: '2015', sub: 'your turn', title: 'Your start line', body: 'Scroll or use + to zoom into the year, hover a grain to read the promise, and filter to find your own.',
+    { fig: '2015', sub: 'your turn', title: 'Your start line', body: 'Scroll or use + to zoom into the year, hover a grain to read the promise, or press ▶ to set off the fireworks again.',
       layout: 'regions', days: [0, ND - 1], hl: null, run: () => Hero.fit(900) }
   ];
 }

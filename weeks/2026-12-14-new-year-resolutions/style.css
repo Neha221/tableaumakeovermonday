@@ -186,3 +186,12 @@ html.hero-only .masthead { display: none; }
 .kpi .v { font-size: 23px; }
 .story { padding: 8px 14px; }
 .story .bars { margin-top: 4px; }
+
+/* NEHA (14 Dec): the headline, the 2015 fireworks and the trailer story only.
+   Filters, KPIs and the charts below stay in the code (URL parameters still filter) but are not shown. */
+.kpis, .toolbar, .sub, .insight, .deeper, .grid2, .tablerow, .chartbar .fsel.plain, .timeline, .yearread, .note:empty { display: none !important; }
+.masthead { margin-bottom: 12px; }
+.dock { justify-content: flex-start; }
+.dock::after { content: 'Replay the fireworks with ▶ · scroll or + to zoom · hover a grain to read the promise'; color: var(--text-3); font-size: 12px; margin-left: 6px; }
+.hero { height: clamp(420px, calc(100vh - 250px), 760px); }
+.foot { font-size: 11px; }
