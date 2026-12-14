@@ -20,7 +20,7 @@ https://neha221.github.io/tableaumakeovermonday/weeks/2026-12-14-new-year-resolu
 |---|---|
 | `story=0` | Skips the trailer story. The countdown still plays once (grains fly into the four region digits day by day, then the year glows). Leave it out to play the full trailer when the overlay opens. |
 | `anim=0` | Shows the finished, glowing year straight away, with no fly-in. |
-| `view=hero` | Shows only the filters, the 2026 stage and the dock. The stage grows to fill the panel height. Best for overlays. |
+| `view=hero` | Shows only the filters, the 2015 stage and the dock. The stage grows to fill the panel height. Best for overlays. |
 | `color=region` / `color=gender` | Colours grains (and the charts) by region or by women/men instead of by type (`color=type`, the default). |
 | `palette=mono` | Shades of one hue instead of this week's six firework hues. |
 | `days=31dec` / `days=29dec-1jan` | Day or day range, written as day + month (`21dec` … `2jan`). |

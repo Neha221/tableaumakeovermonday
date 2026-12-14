@@ -1,4 +1,4 @@
-/* The Start Line: 5,002 New Year's promises fill 2026, grain by grain.
+/* The Start Line: 5,002 New Year's promises fill 2015, grain by grain.
    Makeover Monday, 14 December 2026. Built from template/ and SKILLS.md.
 
    DATA (data/resolutions.json, columnar; every array has length n):
@@ -23,7 +23,7 @@ const CONFIG = {
   defaultColor: 'type',
   // ONE hue per week (SKILLS.md §3). Track ember: the coral of a running track, from the start-line photo.
   hue: { name: 'Track ember', h: 32, c: 62 },
-  foot: 'Source: Makeover Monday, New Year\'s resolutions: 5,002 geotagged US tweets tagged #NewYearsResolution, 21 December 2014 – 2 January 2015, with the tweeter\'s gender, state and region and a resolution category assigned by the dataset\'s authors. The ten categories are grouped here into six types (Work, money & learning = career, finance, education & training, time & organisation; Family, friends & giving = relationships and giving back). The promises come from the 2015 new year; 2026 is the stage this trailer is set on. Tweets are shown with @handles hidden and strong language softened. Retweets were not recorded for 1,866 tweets. Fonts: Anton (SIL Open Font License).'
+  foot: 'Source: Makeover Monday, New Year\'s resolutions: 5,002 geotagged US tweets tagged #NewYearsResolution, 21 December 2014 – 2 January 2015, with the tweeter\'s gender, state and region and a resolution category assigned by the dataset\'s authors. The ten categories are grouped here into six types (Work, money & learning = career, finance, education & training, time & organisation; Family, friends & giving = relationships and giving back). Tweets are shown with @handles hidden and strong language softened. Retweets were not recorded for 1,866 tweets. Fonts: Anton (SIL Open Font License).'
 };
 
 // ---------- palette: shades of ONE hue ----------
@@ -207,11 +207,11 @@ const Hero = (() => {
   }
   function unpinIfDrag() { hideTip(); }
 
-  // sample the four digits of 2026 from the Anton glyphs (step 2 px in world space)
+  // sample the four digits of 2015 from the Anton glyphs (step 2 px in world space)
   function buildMask() {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
     x.font = '560px Anton, Impact, "Arial Narrow", sans-serif'; x.textBaseline = 'alphabetic';
-    const ch4 = '2026'.split(''), gap = 26, ws = ch4.map(s => x.measureText(s).width), tot = d3.sum(ws) + gap * 3;
+    const ch4 = '2015'.split(''), gap = 26, ws = ch4.map(s => x.measureText(s).width), tot = d3.sum(ws) + gap * 3;
     let cx = (W - tot) / 2; const digits = [];
     ch4.forEach((s, i) => {
       x.clearRect(0, 0, W, H); x.fillStyle = '#fff'; x.fillText(s, cx, 598);
@@ -325,7 +325,7 @@ const Hero = (() => {
       mask.forEach((d, j) => ctx.fillText(`${D.dict.region[j].toUpperCase()} · ${fmt(cnt[j])}`, d.cx, LINE + 20));
     } else ctx.fillText('S T A R T', W / 2, LINE + 20);
     ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.font = '560px Anton, Impact, sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,.035)'; '2026'.split('').forEach((s, j) => ctx.fillText(s, digitsX[j], 598));
+    ctx.fillStyle = 'rgba(255,255,255,.035)'; '2015'.split('').forEach((s, j) => ctx.fillText(s, digitsX[j], 598));
 
     // grains, grouped by colour
     octx.setTransform(dpr, 0, 0, dpr, 0, 0); octx.clearRect(0, 0, cw, ch);
@@ -472,7 +472,7 @@ function buildScenes() {
   const [lo, hi] = d3.extent(share).map(v => Math.round(v * 100));
   const eve = byDay.get(10), nyd = byDay.get(11), hum = t(1), hea = t(2), pg = t(0);
   return [
-    { fig: fmt(N), sub: 'promises', title: 'Everyone starts somewhere', body: `Between 21 December 2014 and 2 January 2015, <b>${fmt(N)} people</b> across the US tweeted a promise to themselves. Each grain is one of them, and each digit of 2026 is one region, west to east. Watch them leave the start line.`,
+    { fig: fmt(N), sub: 'promises', title: 'Everyone starts somewhere', body: `Between 21 December 2014 and 2 January 2015, <b>${fmt(N)} people</b> across the US tweeted a promise to themselves. Each grain is one of them, and each digit of 2015 is one region, west to east. Watch them leave the start line.`,
       layout: 'regions', days: [0, ND - 1], hl: null, run: () => { titleCard(`${fmt(N)} people made a promise out loud`, 'December 2014', 2500); play('story'); } },
     { fig: fmt(eve + nyd), sub: 'on 31 Dec & 1 Jan', title: 'The midnight flood', body: `For ten days the promises trickle in. Then New Year's Eve brings <b>${fmt(eve)}</b> and New Year's Day <b>${fmt(nyd)}</b>: ${pct((eve + nyd) / N)} of every promise, in two days.`,
       layout: 'regions', days: [0, ND - 1], hl: i => D.day[i] === 10 || D.day[i] === 11 },
@@ -484,7 +484,7 @@ function buildScenes() {
       layout: 'regions', days: [0, ND - 1], hl: i => D.type[i] === 2 },
     { fig: `${lo}–${hi}%`, sub: 'personal growth, every region', title: 'Four corners, one hope', body: `Each digit is one region, west to east, and the layers look almost alike: personal growth fills between <b>${lo}% and ${hi}%</b> of every one.`,
       layout: 'regions', days: [0, ND - 1], hl: null },
-    { fig: '2026', sub: 'your turn', title: 'Your start line', body: 'Scroll or use + to zoom into the year, hover a grain to read the promise, and filter to find your own.',
+    { fig: '2015', sub: 'your turn', title: 'Your start line', body: 'Scroll or use + to zoom into the year, hover a grain to read the promise, and filter to find your own.',
       layout: 'regions', days: [0, ND - 1], hl: null, run: () => Hero.fit(900) }
   ];
 }
