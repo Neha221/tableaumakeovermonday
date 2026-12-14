@@ -69,7 +69,7 @@ function init(raw) {
   ORDER.type = d3.range(D.dict.type.length);           // prep.py already orders types by size
   S = DEFAULT();
   readUrl();
-  $('subtitle').textContent = CONFIG.subtitle; $('foot').textContent = CONFIG.foot;
+  $('subtitle').textContent = CONFIG.subtitle; $('foot').textContent = CONFIG.foot; $('foot').title = CONFIG.foot;
   buildControls(); applyTheme();
   Hero.init();
   renderAll();
@@ -78,6 +78,8 @@ function init(raw) {
   else if (PARAMS.get('anim') !== '0') play(true);
   else Hero.sync({ instant: true });
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { Hero.resize(); renderAll(); }, 120); });
+  // the screen also changes height when the story banner opens or closes (the page fits the window)
+  if (window.ResizeObserver) { let lh = 0; new ResizeObserver(es => { const h = es[0].contentRect.height; if (Math.abs(h - lh) > 1) { lh = h; Hero.resize(); } }).observe($('hero')); }
 }
 
 // ---------- filtering ----------

@@ -39,7 +39,7 @@ Any filter, day or colour in the URL also skips the trailer story automatically.
 
 1. In the **Objects** pane, hold **Shift** and drag **Web Page** onto the dashboard (or select **Floating** first).
 2. Paste the URL from step 1 and click **OK**.
-3. In the **Layout** pane, size it. Recommended: **1000 × 620 px** or larger. It works down to about 800 × 560; the filters wrap onto two rows below roughly 1,000 px wide.
+3. In the **Layout** pane, size it. Recommended: **1000 × 800 px**. The page fits itself to the object with no scrolling: the headline, the trailer banner and the controls keep their size and the fireworks screen takes the rest of the height. With `view=hero` the headline and source line are dropped and the screen grows. Below about 560 px tall the page scrolls instead.
 4. Name it in the Item hierarchy, for example *Promises overlay*.
 
 ## 3. Make it toggle on and off (Show/Hide button)
