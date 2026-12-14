@@ -302,36 +302,82 @@ const Hero = (() => {
   function highlight(fn) { hlFn = fn; applyAlpha(); }
   function reset() { for (let i = 0; i < n; i++) { VIS[i] = 0; A[i] = 0; } glow = 0; ROCKETS = []; }
 
-  // background: faint, real-looking fireworks far behind the year. Decoration only, never data:
-  // dim, unglowed, drawn under the grains. Seeded, off under reduced motion.
-  function drawAmbient(now) {
-    if (calm) return;
-    if (now > nextAmb) {
-      const h = [25, 95, 150, 205, 268, 335][Math.floor(ambR() * 6)], col = d3.hcl(h, 55, 80).formatRgb();
-      const side = ambR(), cx = side < 0.7 ? (ambR() < 0.5 ? -60 + ambR() * 300 : W - 240 + ambR() * 300) : 200 + ambR() * (W - 400), cy = 30 + ambR() * 300, x0 = cx + (ambR() - 0.5) * 80;
-      const parts = d3.range(90).map(() => ({ a: ambR() * 6.2832, v: 120 + ambR() * 110, f: ambR() }));
-      AMB.push({ cx, cy, x0, col, t0: now, rise: 900 + ambR() * 500, life: 2400 + ambR() * 900, parts, size: 0.7 + ambR() * 0.6 });
-      nextAmb = now + 700 + ambR() * 1400;
+  // ---- firework physics (decoration only, never data) ----
+  // Background shells go off at random in the sky, and every data shell also bursts into sparks.
+  // Particles have drag and gravity, keep a short position history drawn as a fading trail,
+  // start white-hot, cool to their colour and then to ember, and crackle before they die.
+  // Drawn additively on the main canvas under the grains. Seeded; off under reduced motion.
+  let SPARKS = [], FLASHES = [], lastT = 0;
+  const AMB_HUES = [25, 95, 150, 205, 268, 335, 60];
+  function shell(x, y, h, kind, n, scale, alpha) {
+    const hot = d3.hcl(h, 20, 97).rgb(), base = d3.hcl(h, 70, 72).rgb(), ember = d3.hcl(50, 60, 45).rgb();
+    const type = kind || ['peony', 'peony', 'willow', 'ring', 'crossette', 'palm'][Math.floor(ambR() * 6)];
+    const willow = type === 'willow', count = n || (willow ? 110 : type === 'palm' ? 14 : 130);
+    const tilt = ambR() * 6.28;
+    for (let k = 0; k < count && SPARKS.length < 3200; k++) {
+      let a = (k / count) * 6.2832 + ambR() * 0.08, sp;
+      if (type === 'ring') sp = 150 * scale;
+      else if (type === 'palm') sp = (170 + ambR() * 40) * scale;
+      else sp = (60 + 130 * Math.cbrt(ambR())) * scale;   // filled sphere seen from the side
+      let vx = Math.cos(a) * sp, vy = Math.sin(a) * sp;
+      if (type === 'ring') { vy *= 0.45; [vx, vy] = [vx * Math.cos(tilt) - vy * Math.sin(tilt), vx * Math.sin(tilt) + vy * Math.cos(tilt)]; }
+      SPARKS.push({ x, y, vx, vy, age: 0, life: (willow ? 3.4 : type === 'palm' ? 2.4 : 1.7) + ambR() * 0.9, drag: willow ? 2.4 : 1.5,
+        g: willow ? 55 : 75, hist: [], hl: willow ? 16 : type === 'palm' ? 12 : 7, hot, base: willow ? d3.hcl(70, 55, 78).rgb() : base, ember,
+        split: type === 'crossette' && k % 6 === 0, al: alpha, seed: ambR() * 100, w: willow ? 1.4 : 1.8 });
     }
-    AMB = AMB.filter(b => now < b.t0 + b.rise + b.life);
-    ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
-    for (const b of AMB) {
-      const t = now - b.t0;
-      if (t < b.rise) { // the shell climbing, a thin dim streak
-        const u = t / b.rise, p = 1 - (1 - u) ** 2, y = 720 - (720 - b.cy) * p, x = b.x0 + (b.cx - b.x0) * p;
-        ctx.globalAlpha = 0.18; ctx.strokeStyle = b.col; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(x, y + 30); ctx.lineTo(x, y); ctx.stroke(); continue;
+    FLASHES.push({ x, y, t: 0, r: 170 * scale, al: alpha });
+  }
+  function spawnAmbient(now) {
+    if (calm || now < nextAmb) return;
+    const x = ambR() < 0.65 ? (ambR() < 0.5 ? -80 + ambR() * 330 : W - 250 + ambR() * 330) : 220 + ambR() * (W - 440);
+    const y = 50 + ambR() * 260, x0 = x + (ambR() - 0.5) * 90;
+    AMB.push({ x0, y0: 720, x, y, t0: now, rise: 1000 + ambR() * 600, h: AMB_HUES[Math.floor(ambR() * AMB_HUES.length)], fired: false });
+    nextAmb = now + 900 + ambR() * 2000;
+  }
+  function physics(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - (lastT || now)) / 1000)); lastT = now;
+    spawnAmbient(now);
+    for (const r of AMB) {
+      const u = (now - r.t0) / r.rise;
+      if (u >= 1 && !r.fired) { r.fired = true; shell(r.x, r.y, r.h, null, 0, 0.8 + ambR() * 0.5, 0.5); continue; }
+      if (u < 1 && ambR() < 0.7) { // sputtering sparks behind the climbing shell
+        const p = 1 - (1 - u) ** 2;
+        SPARKS.push({ x: r.x0 + (r.x - r.x0) * p, y: r.y0 + (r.y - r.y0) * p, vx: (ambR() - 0.5) * 20, vy: 10 + ambR() * 20, age: 0, life: 0.35 + ambR() * 0.3, drag: 3, g: 40, hist: [], hl: 3,
+          hot: d3.rgb(255, 240, 210), base: d3.rgb(255, 190, 120), ember: d3.rgb(160, 80, 40), al: 0.45, seed: ambR() * 100, w: 1.2 });
       }
-      const s = (t - b.rise) / 1000, L = b.life / 1000, fade = Math.max(0, 1 - s / L) ** 1.6;
-      ctx.strokeStyle = b.col; ctx.lineWidth = 2.4;
-      const pos = (pt, tt) => { const d = pt.v * b.size * (1 - Math.exp(-2.2 * tt)) / 2.2; return [b.cx + Math.cos(pt.a) * d, b.cy + Math.sin(pt.a) * d + 22 * tt * tt]; };
-      for (const pt of b.parts) {
-        const fl = s > L * 0.55 ? 0.5 + 0.5 * Math.sin(now * 0.03 + pt.f * 40) : 1;
-        ctx.globalAlpha = 0.55 * fade * fl;
-        const [x, y] = pos(pt, s), [x1, y1] = pos(pt, Math.max(0, s - 0.16));
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x, y); ctx.stroke();
+    }
+    AMB = AMB.filter(r => !r.fired);
+    const born = [];
+    for (const p of SPARKS) {
+      p.age += dt; const f = Math.exp(-p.drag * dt);
+      p.vx *= f; p.vy = p.vy * f + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      p.hist.push(p.x, p.y); if (p.hist.length > p.hl * 2) p.hist.splice(0, 2);
+      if (p.split && p.age > p.life * 0.42) { p.split = false; p.age = p.life; // crossette: breaks into four
+        for (let q = 0; q < 4; q++) { const a = q * 1.5708 + 0.785; born.push({ ...p, hist: [], age: p.life * 0.45, vx: Math.cos(a) * 55, vy: Math.sin(a) * 55, split: false }); } }
+    }
+    SPARKS = SPARKS.filter(p => p.age < p.life).concat(born);
+    FLASHES.forEach(fl => fl.t += dt); FLASHES = FLASHES.filter(fl => fl.t < 0.35);
+    return SPARKS.length || AMB.length || FLASHES.length;
+  }
+  function drawSparks(now) {
+    if (calm) return;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const fl of FLASHES) { // the sky lights up for a moment
+      const g = ctx.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, fl.r);
+      g.addColorStop(0, `rgba(255,240,220,${0.14 * fl.al * (1 - fl.t / 0.35)})`); g.addColorStop(1, 'rgba(255,240,220,0)');
+      ctx.fillStyle = g; ctx.fillRect(fl.x - fl.r, fl.y - fl.r, fl.r * 2, fl.r * 2);
+    }
+    for (const p of SPARKS) {
+      const u = p.age / p.life, c = u < 0.12 ? p.hot : u < 0.7 ? p.base : p.ember;
+      let a = p.al * (1 - u) ** 0.8;
+      if (u > 0.55) a *= Math.sin(now * 0.045 + p.seed) > -0.2 ? 1 : 0.15;   // crackle
+      if (a < 0.01 || p.hist.length < 4) continue;
+      ctx.strokeStyle = `rgb(${c.r | 0},${c.g | 0},${c.b | 0})`; ctx.lineWidth = p.w;
+      const h = p.hist, m = h.length / 2;
+      for (let j = 1; j < m; j++) { // trail fades towards its tail
+        ctx.globalAlpha = a * (j / m); ctx.beginPath(); ctx.moveTo(h[2 * j - 2], h[2 * j - 1]); ctx.lineTo(h[2 * j], h[2 * j + 1]); ctx.stroke();
       }
-      if (s < 0.25) { ctx.globalAlpha = 0.25 * (1 - s / 0.25); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.cx, b.cy, 14 * b.size, 0, 6.2832); ctx.fill(); }
+      ctx.globalAlpha = a; ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(p.x, p.y, p.w * 0.75, 0, 6.2832); ctx.fill();
     }
     ctx.restore();
   }
@@ -373,7 +419,8 @@ const Hero = (() => {
     ctx.fillStyle = '#fff';
     for (const [sx, sy, sr, ph] of STARS) { ctx.globalAlpha = 0.18 + 0.3 * (calm ? 0.5 : 0.5 + 0.5 * Math.sin(now * 0.0012 + ph)); ctx.beginPath(); ctx.arc(sx, sy, sr / Math.sqrt(tr.k), 0, 6.2832); ctx.fill(); }
     ctx.globalAlpha = 1;
-    drawAmbient(now);
+    const fx = physics(now); if (fx) busy = true;
+    drawSparks(now);
     ctx.fillStyle = 'rgba(244,243,248,.92)'; ctx.fillRect(-4000, LINE + 4, W + 8000, 30);
     ctx.font = '400 22px Anton, Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#121016';
     if (S.layout === 'regions') {
@@ -421,6 +468,7 @@ const Hero = (() => {
     // rockets climbing from the start line, then a flash where each shell bursts
     for (const rk of ROCKETS) {
       if (now < rk.t0) continue;
+      if (now >= rk.t1 && !rk.fired) { rk.fired = true; if (!calm) shell(rk.x1, rk.y1, FIREWORK[Math.min(5, rankOf(S.colorBy, rk.c))].h, 'peony', 16 + Math.round(24 * rk.big), 0.55 + 0.4 * rk.big, 0.75); }
       const col = cols[rk.c] || '#fff';
       if (now < rk.t1) {
         const u = (now - rk.t0) / (rk.t1 - rk.t0), p = 1 - (1 - u) ** 2, p0 = 1 - (1 - Math.max(0, u - 0.3)) ** 2;
