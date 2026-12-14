@@ -7,13 +7,14 @@
 <meta name="claude:search" content="An animated, movie-trailer style data app of 5,002 New Year's resolution tweets. Glowing grains fly up from a running-track start line and fill a giant 2015, coloured by type of promise. Zoom in and out, hover a grain to read the promise, filter and play the countdown.">
 <meta name="description" content="5,002 New Year's resolutions tweeted across the US, each one a glowing grain that leaves the start line and fills the year. Makeover Monday, 14 December 2026.">
 <link rel="preload" href="vendor/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <div class="viz-root">
-  <header class="masthead">
+  <header class="masthead marquee">
     <div class="titleblock">
-      <h1 id="title">The Start Line: 5,002 Promises for a New Year</h1>
+      <p class="kicker">21 December 2014 · 5,002 people · 13 nights</p>
+      <h1 id="title"><span class="t">The Start Line</span><span class="b">5,002 promises for a new year</span></h1>
       <p class="sub" id="subtitle"></p>
     </div>
     <div class="kpis" id="kpis" role="group" aria-label="Totals for the chosen days and filters"></div>
@@ -91,6 +92,6 @@
 <dialog id="tableDlg"><form method="dialog"><h3 id="tableTitle">Promises</h3><div id="tableWrap"></div><button>Close</button></form></dialog>
 <div class="tip" id="tip" role="tooltip"></div>
 <script src="vendor/d3.min.js"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

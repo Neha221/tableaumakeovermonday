@@ -195,3 +195,20 @@ html.hero-only .masthead { display: none; }
 .dock::after { content: 'Replay the fireworks with ▶ · scroll or + to zoom · hover a grain to read the promise'; color: var(--text-3); font-size: 12px; margin-left: 6px; }
 .hero { height: clamp(420px, calc(100vh - 250px), 760px); }
 .foot { font-size: 11px; }
+
+/* NEHA: a headline unlike the earlier dashboards. A centred movie-poster lockup:
+   a spaced credit line, the title in a shimmering firework gradient, and a billing line. */
+.marquee { justify-content: center; text-align: center; padding: 14px 0 6px; }
+.marquee .titleblock { width: 100%; }
+.marquee .kicker { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 6px; font: 600 11.5px ui-sans-serif, system-ui, sans-serif; letter-spacing: .42em; text-transform: uppercase; color: var(--text-2); }
+.marquee .kicker::before, .marquee .kicker::after { content: ''; height: 1px; width: min(14vw, 160px); background: linear-gradient(90deg, transparent, var(--text-3)); }
+.marquee .kicker::after { transform: scaleX(-1); }
+.marquee h1 { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0; }
+.marquee h1 .t { font: 400 clamp(46px, 8vw, 104px)/.92 Anton, Impact, sans-serif; letter-spacing: .07em; text-transform: uppercase;
+  background: var(--fw, linear-gradient(90deg, #ffb3a7, #f0dc7a, #8fe3a8, #7fe0e8, #a9c2ff, #f7a8e6, #ffb3a7)); background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 14px rgba(255,255,255,.18)) drop-shadow(0 0 30px var(--glow)); animation: marquee-shimmer 9s linear infinite; }
+.marquee h1 .b { font: 400 clamp(14px, 1.7vw, 20px)/1.2 Anton, Impact, sans-serif; letter-spacing: .34em; text-transform: uppercase; color: #fff; opacity: .88; padding-left: .34em; }
+@keyframes marquee-shimmer { to { background-position: 220% 0; } }
+:root[data-theme="light"] .marquee h1 .t { filter: drop-shadow(0 1px 0 rgba(0,0,0,.25)); }
+:root[data-theme="light"] .marquee h1 .b { color: var(--text); }

@@ -41,6 +41,8 @@ function applyPalette() {
   st.setProperty('--zone', d3.color(zl).copy({ opacity: 0.08 }).formatRgb());
   st.setProperty('--glow', d3.color(acc).copy({ opacity: dark ? 0.22 : 0.16 }).formatRgb());
   st.setProperty('--glow-strong', d3.color(acc).copy({ opacity: 0.7 }).formatRgb());
+  const fw = FIREWORK.map(f => hclHex(f.h, f.c, 80));
+  st.setProperty('--fw', `linear-gradient(90deg, ${[...fw, fw[0]].join(', ')})`);
 }
 
 // ---------- state ----------
@@ -67,7 +69,7 @@ function init(raw) {
   ORDER.type = d3.range(D.dict.type.length);           // prep.py already orders types by size
   S = DEFAULT();
   readUrl();
-  $('title').textContent = CONFIG.title; $('subtitle').textContent = CONFIG.subtitle; $('foot').textContent = CONFIG.foot;
+  $('subtitle').textContent = CONFIG.subtitle; $('foot').textContent = CONFIG.foot;
   buildControls(); applyTheme();
   Hero.init();
   renderAll();
