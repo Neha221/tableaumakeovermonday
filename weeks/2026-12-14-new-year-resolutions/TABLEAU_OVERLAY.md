@@ -18,11 +18,11 @@ https://neha221.github.io/tableaumakeovermonday/weeks/2026-12-14-new-year-resolu
 
 | Parameter | What it does |
 |---|---|
-| `story=0` | Skips the trailer story. The countdown still plays once (grains fly in day by day, then the year glows). Leave it out to play the full trailer when the overlay opens. |
+| `story=0` | Skips the trailer story. The countdown still plays once (grains fly into the four region digits day by day, then the year glows). Leave it out to play the full trailer when the overlay opens. |
 | `anim=0` | Shows the finished, glowing year straight away, with no fly-in. |
 | `view=hero` | Shows only the filters, the 2026 stage and the dock. The stage grows to fill the panel height. Best for overlays. |
-| `layout=regions` | Each digit of 2026 is one US region (West, Midwest, South, Northeast), grains stacked in layers. The default is `countdown`. |
-| `color=region` / `color=gender` | Shades grains (and the charts) by region or by women/men instead of by type (`color=type`, the default). |
+| `color=region` / `color=gender` | Colours grains (and the charts) by region or by women/men instead of by type (`color=type`, the default). |
+| `palette=mono` | Shades of one hue instead of this week's six firework hues. |
 | `days=31dec` / `days=29dec-1jan` | Day or day range, written as day + month (`21dec` … `2jan`). |
 | `type=Humour` | Type of promise: `Personal growth`, `Humour`, `Health & fitness`, `Work, money & learning`, `Fun & leisure`, `Family, friends & giving`. |
 | `cat=Finance` | Source category, for example `Career`, `Finance`, `Education & training`, `Giving back`. |
@@ -33,7 +33,7 @@ https://neha221.github.io/tableaumakeovermonday/weeks/2026-12-14-new-year-resolu
 | `bg=transparent` | Removes the page background. See the note in step 5. |
 | `hue=32&chroma=62` | Overrides the week's single hue (for previews or matching a dashboard). |
 
-Any filter, day, layout or colour in the URL also skips the trailer story automatically.
+Any filter, day or colour in the URL also skips the trailer story automatically.
 
 ## 2. Add the floating Web Page object
 

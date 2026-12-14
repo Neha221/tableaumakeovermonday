@@ -48,7 +48,7 @@ const fmt = d3.format(','), pct = v => Math.round(v * 100) + '%';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let D, S, ND, ORDER = {}, story = null, storyHL = null, playing = null, pinned = -1, quoteSeed = 1;
-const DEFAULT = () => ({ d0: 0, d1: ND - 1, f: Object.fromEntries(CONFIG.dims.map(d => [d.key, -1])), colorBy: CONFIG.defaultColor, layout: 'countdown', theme: 'dark' });
+const DEFAULT = () => ({ d0: 0, d1: ND - 1, f: Object.fromEntries(CONFIG.dims.map(d => [d.key, -1])), colorBy: CONFIG.defaultColor, layout: 'regions', theme: 'dark' });
 const rng = seed => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const PARAMS = new URLSearchParams(location.search + '&' + location.hash.slice(1));
 
@@ -71,7 +71,7 @@ function init(raw) {
   buildControls(); applyTheme();
   Hero.init();
   renderAll();
-  const wantsStory = PARAMS.get('story') !== '0' && !location.hash && !['days', 'layout', 'color', ...CONFIG.dims.map(d => d.key)].some(k => PARAMS.has(k));
+  const wantsStory = PARAMS.get('story') !== '0' && !location.hash && !['days', 'color', ...CONFIG.dims.map(d => d.key)].some(k => PARAMS.has(k));
   if (wantsStory) startStory();
   else if (PARAMS.get('anim') !== '0') play(true);
   else Hero.sync({ instant: true });
@@ -86,7 +86,16 @@ function pass(i, ex) {
 }
 function scan(ex, fn) { for (let i = 0; i < D.n; i++) if (pass(i, ex)) fn(i); }
 function shadeIndex(key, code) { const o = ORDER[key], st = STEPS[Math.min(6, o.length)] || STEPS[6]; const r = o.indexOf(code); return st[Math.min(st.length - 1, r)]; }
-const colorOfKey = (code, theme = S.theme, key = S.colorBy) => ramp(theme)[shadeIndex(key, code)];
+// This week only (NEHA's choice, 14 Dec 2026): six firework hues so the types read apart on small glowing grains.
+// ?palette=mono returns to shades of the one hue. Hues skip marigold (h72).
+const FIREWORK = [{ h: 25, c: 62 }, { h: 95, c: 58 }, { h: 150, c: 52 }, { h: 205, c: 42 }, { h: 268, c: 52 }, { h: 335, c: 56 }];
+let PALETTE = 'firework';
+const rankOf = (key, code) => ORDER[key].indexOf(code);
+const colorOfKey = (code, theme = S.theme, key = S.colorBy) => {
+  if (PALETTE === 'mono') return ramp(theme)[shadeIndex(key, code)];
+  const f = FIREWORK[Math.min(5, rankOf(key, code))];
+  return hclHex(f.h, f.c, theme === 'dark' ? 74 : [50, 64, 52, 52, 50, 52][Math.min(5, rankOf(key, code))]);
+};
 const stageColor = (code, key = S.colorBy) => colorOfKey(code, 'dark', key);
 
 // ---------- controls ----------
@@ -101,7 +110,6 @@ function buildControls() {
   const cs = $('colorSel');
   CONFIG.dims.filter(d => d.color).forEach(d => cs.add(new Option(d.label, d.key)));
   cs.value = S.colorBy; cs.addEventListener('change', () => { S.colorBy = cs.value; update(); });
-  document.querySelectorAll('#layoutSeg button').forEach(b => b.addEventListener('click', () => { S.layout = b.dataset.v; update(); }));
   $('reset').addEventListener('click', () => { const t = S.theme, l = S.layout; S = DEFAULT(); S.theme = t; S.layout = l; $('colorSel').value = S.colorBy; update(); });
   $('themeBtn').addEventListener('click', () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); update(); });
   $('storyBtn').addEventListener('click', () => story ? endStory() : startStory());
@@ -127,7 +135,6 @@ function refreshOptions() {
     $('f_' + d.key).classList.toggle('on', S.f[d.key] >= 0);
   });
   $('reset').classList.toggle('on', CONFIG.dims.some(d => S.f[d.key] >= 0) || S.d0 !== 0 || S.d1 !== ND - 1);
-  document.querySelectorAll('#layoutSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.layout));
 }
 function applyTheme() { document.documentElement.dataset.theme = S.theme; applyPalette(); $('themeBtn').textContent = S.theme === 'dark' ? '☀ Light' : '☾ Dark'; }
 function update() { renderAll(); writeUrl(); }
@@ -227,7 +234,7 @@ const Hero = (() => {
     if (layout === 'regions') {
       let o = 0;
       mask.forEach((dg, di) => {
-        const ids = d3.range(n).filter(i => D.region[i] === di).sort((a, b) => shadeIndex(colorBy, D[colorBy][a]) - shadeIndex(colorBy, D[colorBy][b]) || rnd[a] - rnd[b]);
+        const ids = d3.range(n).filter(i => D.region[i] === di).sort((a, b) => ORDER[colorBy].indexOf(D[colorBy][a]) - ORDER[colorBy].indexOf(D[colorBy][b]) || rnd[a] - rnd[b]);
         place(ids, dg.px, 0.5 * Math.sqrt(dg.px.length * 4 / ids.length), o); o += ids.length;
       });
     } else {
@@ -465,20 +472,20 @@ function buildScenes() {
   const [lo, hi] = d3.extent(share).map(v => Math.round(v * 100));
   const eve = byDay.get(10), nyd = byDay.get(11), hum = t(1), hea = t(2), pg = t(0);
   return [
-    { fig: fmt(N), sub: 'promises', title: 'Everyone starts somewhere', body: `Between 21 December 2014 and 2 January 2015, <b>${fmt(N)} people</b> across the US tweeted a promise to themselves. Each grain is one of them. Watch them leave the start line.`,
-      layout: 'countdown', days: [0, ND - 1], hl: null, run: () => { titleCard(`${fmt(N)} people made a promise out loud`, 'December 2014', 2500); play('story'); } },
+    { fig: fmt(N), sub: 'promises', title: 'Everyone starts somewhere', body: `Between 21 December 2014 and 2 January 2015, <b>${fmt(N)} people</b> across the US tweeted a promise to themselves. Each grain is one of them, and each digit of 2026 is one region, west to east. Watch them leave the start line.`,
+      layout: 'regions', days: [0, ND - 1], hl: null, run: () => { titleCard(`${fmt(N)} people made a promise out loud`, 'December 2014', 2500); play('story'); } },
     { fig: fmt(eve + nyd), sub: 'on 31 Dec & 1 Jan', title: 'The midnight flood', body: `For ten days the promises trickle in. Then New Year's Eve brings <b>${fmt(eve)}</b> and New Year's Day <b>${fmt(nyd)}</b>: ${pct((eve + nyd) / N)} of every promise, in two days.`,
-      layout: 'countdown', days: [0, ND - 1], hl: i => D.day[i] === 10 || D.day[i] === 11 },
+      layout: 'regions', days: [0, ND - 1], hl: i => D.day[i] === 10 || D.day[i] === 11 },
     { fig: pct(pg.length / N), sub: 'personal growth', title: 'Becoming a better self', body: `<b>${fmt(pg.length)}</b> promises, about one in three, were about growing as a person: the biggest hope by far.`,
-      layout: 'countdown', days: [0, ND - 1], hl: i => D.type[i] === 0 },
-    { fig: fmt(hum.length), sub: 'promises made in jest', title: 'Laughing it off', body: `One in five promises was a joke about the whole idea. Men wrote <b>${fmt(g(hum, 1))}</b> of them and women <b>${fmt(g(hum, 0))}</b>.`,
-      layout: 'countdown', days: [0, ND - 1], hl: i => D.type[i] === 1 },
-    { fig: fmt(hea.length), sub: 'health & fitness', title: 'Body and heart', body: `Health and fitness came third. Women made <b>${fmt(g(hea, 0))}</b> of these promises and men <b>${fmt(g(hea, 1))}</b>.`,
-      layout: 'countdown', days: [0, ND - 1], hl: i => D.type[i] === 2 },
-    { fig: `${lo}–${hi}%`, sub: 'personal growth, every region', title: 'Four corners, one hope', body: `Give each region a digit, west to east, and the layers look almost alike: personal growth fills between <b>${lo}% and ${hi}%</b> of every one.`,
       layout: 'regions', days: [0, ND - 1], hl: i => D.type[i] === 0 },
+    { fig: fmt(hum.length), sub: 'promises made in jest', title: 'Laughing it off', body: `One in five promises was a joke about the whole idea. Men wrote <b>${fmt(g(hum, 1))}</b> of them and women <b>${fmt(g(hum, 0))}</b>.`,
+      layout: 'regions', days: [0, ND - 1], hl: i => D.type[i] === 1 },
+    { fig: fmt(hea.length), sub: 'health & fitness', title: 'Body and heart', body: `Health and fitness came third. Women made <b>${fmt(g(hea, 0))}</b> of these promises and men <b>${fmt(g(hea, 1))}</b>.`,
+      layout: 'regions', days: [0, ND - 1], hl: i => D.type[i] === 2 },
+    { fig: `${lo}–${hi}%`, sub: 'personal growth, every region', title: 'Four corners, one hope', body: `Each digit is one region, west to east, and the layers look almost alike: personal growth fills between <b>${lo}% and ${hi}%</b> of every one.`,
+      layout: 'regions', days: [0, ND - 1], hl: null },
     { fig: '2026', sub: 'your turn', title: 'Your start line', body: 'Scroll or use + to zoom into the year, hover a grain to read the promise, and filter to find your own.',
-      layout: 'countdown', days: [0, ND - 1], hl: null, run: () => Hero.fit(900) }
+      layout: 'regions', days: [0, ND - 1], hl: null, run: () => Hero.fit(900) }
   ];
 }
 function startStory() {
@@ -555,7 +562,7 @@ function renderGender() {
   const rows = d3.range(6), rh = 34, lw = Math.min(170, W * 0.34), H = rows.length * rh + 26;
   const sh = (gk, k) => tot[gk] ? c[gk][k] / tot[gk] : 0;
   const x = d3.scaleLinear().domain([0, d3.max(rows, k => Math.max(sh(0, k), sh(1, k))) || 1]).range([0, W - lw - 50]);
-  const svg = svgIn(el, W, H), col = [ramp(S.theme)[0], ramp(S.theme)[3]];
+  const svg = svgIn(el, W, H), col = [colorOfKey(0, S.theme, 'gender'), colorOfKey(1, S.theme, 'gender')];
   ['Women', 'Men'].forEach((t, gk) => { svg.append('rect').attr('x', lw + gk * 130).attr('y', 2).attr('width', 10).attr('height', 10).attr('rx', 2).attr('fill', col[gk]); svg.append('text').attr('x', lw + 14 + gk * 130).attr('y', 11).text(`${t} (${fmt(tot[gk])})`); });
   rows.forEach((k, r) => {
     const g = svg.append('g').attr('class', 'row').attr('transform', `translate(0,${22 + r * rh})`).attr('opacity', S.f.type >= 0 && S.f.type !== k ? 0.35 : 1).on('click', () => toggle('type', k));
@@ -632,7 +639,7 @@ function readUrl() {
   if (p.get('days')) { const [a, b] = p.get('days').toLowerCase().split('-'); const ia = D.dict.day.findIndex((_, k) => dayKey(k) === a), ib = D.dict.day.findIndex((_, k) => dayKey(k) === (b || a)); if (ia >= 0) { S.d0 = ia; S.d1 = Math.max(ia, ib >= 0 ? ib : ia); } }
   CONFIG.dims.forEach(d => { const v = p.get(d.key); if (v != null) { const k = D.dict[d.key].findIndex(x => x.toLowerCase() === v.toLowerCase()); if (k >= 0) S.f[d.key] = k; } });
   if (CONFIG.dims.some(d => d.color && d.key === p.get('color'))) S.colorBy = p.get('color');
-  if (['countdown', 'regions'].includes(p.get('layout'))) S.layout = p.get('layout');
+  if (p.get('palette') === 'mono') PALETTE = 'mono';
   if (['dark', 'light'].includes(p.get('theme'))) S.theme = p.get('theme');
   if (p.get('hue') && !isNaN(+p.get('hue'))) HUE.h = +p.get('hue');
   if (p.get('chroma') && !isNaN(+p.get('chroma'))) HUE.c = +p.get('chroma');
@@ -645,7 +652,7 @@ function writeUrl() {
   if (S.d0 !== 0 || S.d1 !== ND - 1) p.set('days', S.d0 === S.d1 ? dayKey(S.d0) : `${dayKey(S.d0)}-${dayKey(S.d1)}`);
   CONFIG.dims.forEach(d => { if (S.f[d.key] >= 0) p.set(d.key, D.dict[d.key][S.f[d.key]]); });
   if (S.colorBy !== CONFIG.defaultColor) p.set('color', S.colorBy);
-  if (S.layout !== 'countdown') p.set('layout', S.layout);
+  if (PALETTE !== 'firework') p.set('palette', PALETTE);
   if (S.theme !== 'dark') p.set('theme', S.theme);
   if (HUE.h !== CONFIG.hue.h) p.set('hue', HUE.h);
   if (HUE.c !== CONFIG.hue.c) p.set('chroma', HUE.c);
