@@ -207,8 +207,15 @@ function draw() {
     const lab = el("g", { class: "rowlab", "data-i": i }, svg);
     const lt = el("text", { x: 34, y: row.y + 7 }, lab);
     lt.innerHTML = `<tspan class="cnt">${g.count}</tspan><tspan class="nm" dx="8">${esc(g.short)}</tspan><tspan class="rep" dx="6"></tspan>`;
-    el("text", { x: 820, y: row.y + 1, class: "each" }, lab).textContent = `${cents(g.each)} each`;
-    el("text", { x: 820, y: row.y + 16, class: "sum" }, lab);
+    // Price tag: a paper swing tag on a short thread, with a punched hole.
+    const x0 = 806, x1 = x0 + 120, y = row.y;
+    el("path", { class: "string", d: `M${x0 - 24},${y - 9} Q${x0 - 10},${y + 7} ${x0 + 8},${y}` }, lab);
+    const tag = el("g", { class: "tag", style: `animation-delay:${(-i * 0.73).toFixed(2)}s` }, lab);
+    el("path", { class: "tagBody", d: `M${x0},${y - 5} L${x0 + 9},${y - 14} H${x1 - 4} Q${x1},${y - 14} ${x1},${y - 10} V${y + 10} Q${x1},${y + 14} ${x1 - 4},${y + 14} H${x0 + 9} L${x0},${y + 5} Z` }, tag);
+    el("line", { class: "tagRule", x1: x0 + 19, y1: y + 2.5, x2: x1 - 7, y2: y + 2.5 }, tag);
+    el("circle", { class: "tagHole", cx: x0 + 8, cy: y, r: 2.6 }, tag);
+    el("text", { x: x0 + 19, y: y - 3, class: "each" }, tag).textContent = `${cents(g.each)} each`;
+    el("text", { x: x0 + 19, y: y + 11, class: "sum" }, tag);
     gLabs.push(lab);
   });
   // Colour key, bottom left of the stage

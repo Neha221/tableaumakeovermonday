@@ -55,7 +55,16 @@ h1{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 4p
 #tree text{fill:var(--mute);font:13px Inter,sans-serif}
 #tree .cnt{font:700 22px Fraunces,Georgia,serif;fill:var(--accent)}
 #tree .nm{fill:var(--ink);font-weight:600}
-#tree .each{fill:var(--ink);font-weight:600}
+/* price tags: cream card stock with cranberry ink, in both themes */
+#tree .tagBody{fill:#f7eedc;stroke:color-mix(in srgb,var(--accent) 55%,#7a5a3a);stroke-width:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+#tree .tagHole{fill:var(--bg);stroke:#b89a74;stroke-width:.8}
+#tree .tagRule{stroke:#d9c6a6;stroke-width:.8;stroke-dasharray:2 2}
+#tree .string{fill:none;stroke:#d8c39e;stroke-width:1.1;opacity:.8}
+#tree .tag text.each{fill:#7a1f2b;font:700 12.5px Fraunces,Georgia,serif}
+#tree .tag text.sum{fill:#6b5444;font:600 9.8px Inter,sans-serif}
+#tree .tag{transform-box:fill-box;transform-origin:0% 50%;animation:tagSwing 5s ease-in-out infinite}
+@keyframes tagSwing{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.5deg)}}
+.still #tree .tag{animation:none}
 #tree .rowlab{transition:opacity .3s}
 .orn{cursor:pointer;transition:opacity .3s}
 @keyframes sway{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.2deg)}}
