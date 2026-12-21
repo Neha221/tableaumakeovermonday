@@ -19,7 +19,7 @@ button{font:inherit;color:inherit}
 .masthead{display:flex;gap:24px;align-items:flex-end;justify-content:space-between;padding:14px 0 8px;flex-wrap:wrap}
 .titleblock{flex:1 1 360px}
 /* Festive headline: a script kicker from the song, hand-lettered title with holly, candy-cane rule. */
-.kicker{margin:0;white-space:nowrap;font:400 23px/1.1 "Great Vibes",cursive;color:var(--accent);text-shadow:0 0 12px var(--glow)}
+.kicker{flex:1 0 100%;margin:0 0 -18px;font:400 38px/1.15 "Great Vibes",cursive;color:var(--accent);text-shadow:0 0 12px var(--glow)}
 h1{display:flex;align-items:center;gap:10px;margin:0 0 4px;font:700 44px/1.02 "Mountains of Christmas",Fraunces,Georgia,serif;letter-spacing:.01em;
   color:var(--ink);text-shadow:0 -2px 0 rgba(255,255,255,.9),0 0 18px var(--glow),0 3px 0 color-mix(in srgb,var(--accent) 55%,transparent)}
 :root[data-theme=light] h1{text-shadow:0 0 14px var(--glow),0 3px 0 color-mix(in srgb,var(--accent) 35%,transparent)}
@@ -130,5 +130,5 @@ th{color:var(--mute);font-weight:600}
 .view-hero .hero{height:calc(100vh - 150px)}
 .nostory #storyBtn{display:none}
 
-@media (max-width:700px){h1{font-size:32px}.holly{width:42px;height:30px}.kicker{font-size:20px}.hero{height:70vh}.bars .r{grid-template-columns:22px 92px 1fr 64px}}
+@media (max-width:700px){h1{font-size:32px}.holly{width:42px;height:30px}.kicker{font-size:26px;margin-bottom:-14px}.hero{height:70vh}.bars .r{grid-template-columns:22px 92px 1fr 64px}}
 @media (prefers-reduced-motion:reduce){.star,.sway{animation:none}*{transition:none!important}}
