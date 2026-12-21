@@ -39,6 +39,18 @@ const dark = () => state.theme === "dark";
 // t in 0..1: 1 = the dearest gift, drawn with the most contrast.
 function shadeL(t) { return dark() ? 40 + t * 48 : 74 - t * 46; }
 function shade(t) { const L = shadeL(t); return hcl(HUE, CHROMA * (t < .08 || t > .92 ? .8 : 1), L); }
+// Ornaments in Christmas colours (NEHA's ask; an exception to the one-hue rule, like the fireworks week).
+// Each colour is a kind of gift: red for the hired people, green for the birds and animals, gold for the rings.
+const XC = { people: { h: 22, c: 72, L: 44, n: "People" }, animals: { h: 148, c: 44, L: 40, n: "Birds and animals" }, rings: { h: 82, c: 62, L: 74, n: "Gold rings" } };
+const KIND = d => d === 5 ? "rings" : d >= 8 ? "people" : "animals";
+const kc = i => XC[KIND(i + 1)];
+// NEHA then chose the original cranberry shades (lighter = dearer gift). ?palette=xmas brings the red/green/gold back.
+const XMAS = Q.get("palette") === "xmas";
+const tOf = i => Math.sqrt(G[i].each / Math.max(...G.map(g => g.each)));
+const giftFill = i => { if (!XMAS) return shade(tOf(i)); const k = kc(i); return hcl(k.h, k.c, k.L); };
+const giftLite = i => { if (!XMAS) return hcl(HUE, CHROMA * .45, Math.min(97, shadeL(tOf(i)) + 22)); const k = kc(i); return hcl(k.h, k.c * .55, Math.min(96, k.L + 26)); };
+const giftDeep = i => { if (!XMAS) return hcl(HUE, CHROMA, Math.max(16, shadeL(tOf(i)) - 28)); const k = kc(i); return hcl(k.h, k.c, Math.max(14, k.L - 24)); };
+const giftInk = i => { if (!XMAS) return inkOn(tOf(i)); const k = kc(i); return k.L > 60 ? hcl(k.h, 30, 20) : "#fff7f2"; };
 function inkOn(t) { return shadeL(t) > 60 ? hcl(HUE, 25, 16) : hcl(HUE, 8, 97); }
 function applyTheme() {
   root.dataset.theme = state.theme;
@@ -91,15 +103,25 @@ const d3range = n => Array.from({ length: n }, (_, k) => k);
 /* ---------- motion: seeded RNG, 360 degree spins ---------- */
 let seed = 1225;
 const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Motion stays on even when the computer asks for reduced motion (Windows "Animation effects" off),
+// because the moving ornaments are what this page was asked for; the dock button pauses everything.
+const calm = () => root.classList.contains("still");
+if (Q.get("motion") === "0") root.classList.add("still");
 // A full turn seen from the side: the face narrows, shows its back (mirrored), and comes round again.
 function spinIt(g, fast) {
   if (calm() || g._spinning) return;
   g._spinning = true;
+  // The picture is printed on a sphere: it slides to the right edge while foreshortening,
+  // disappears round the back, and comes back in from the left edge.
+  const d = (g._r || 10) * .62;
   const a = g.animate([
-    { transform: "scaleX(1)" }, { transform: "scaleX(0.02)", offset: .25 }, { transform: "scaleX(-1)", offset: .5 },
-    { transform: "scaleX(-0.02)", offset: .75 }, { transform: "scaleX(1)" }],
-    { duration: fast ? 1100 : 1800, easing: "ease-in-out" });
+    { transform: "translateX(0px) scaleX(1)", opacity: 1, easing: "ease-in" },
+    { transform: `translateX(${d}px) scaleX(0.06)`, opacity: .85, offset: .3 },
+    { transform: `translateX(${d}px) scaleX(0.06)`, opacity: 0, offset: .31 },
+    { transform: `translateX(${-d}px) scaleX(0.06)`, opacity: 0, offset: .69 },
+    { transform: `translateX(${-d}px) scaleX(0.06)`, opacity: .85, offset: .7, easing: "ease-out" },
+    { transform: "translateX(0px) scaleX(1)", opacity: 1 }],
+    { duration: fast ? 1300 : 2000 });
   a.onfinish = a.oncancel = () => { g._spinning = false; };
 }
 // Every so often a few ornaments turn by themselves, like baubles caught by a draught.
@@ -118,6 +140,19 @@ function draw() {
   window.SPARKLE && SPARKLE.setLayout(L);
   svg.setAttribute("viewBox", `0 0 ${L.W} ${L.H}`);
   svg.innerHTML = "";
+  const uMaxD = Math.max(...G.map(g => g.each));
+  // 3D glass baubles: a lit-from-top-left sphere gradient per gift, a shading layer laid over
+  // the picture so it looks printed on the curve, a specular highlight, a silver cap and a soft shadow.
+  const defs = el("defs", {}, svg);
+  defs.innerHTML = G.map((g, i) => {
+    const t = Math.sqrt(g.each / uMaxD), Lb = shadeL(t);
+    return `<radialGradient id="bg${i}" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="${giftLite(i)}"/><stop offset=".5" stop-color="${giftFill(i)}"/><stop offset="1" stop-color="${giftDeep(i)}"/></radialGradient>`;
+  }).join("") + `
+    <radialGradient id="shadeOv" cx="36%" cy="30%" r="78%"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>
+    <radialGradient id="hiG" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".4" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="rimG" cx="50%" cy="50%" r="50%"><stop offset=".82" stop-color="#fff" stop-opacity="0"/><stop offset=".97" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="capG" x1="0" x2="1"><stop offset="0" stop-color="#8d939c"/><stop offset=".35" stop-color="#f2f4f7"/><stop offset=".6" stop-color="#b9bec6"/><stop offset="1" stop-color="#6b717a"/></linearGradient>
+    <filter id="dropF" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="1.5" dy="3" stdDeviation="2.2" flood-color="#000" flood-opacity=".45"/></filter>`;
   const back = el("g", {}, svg);
   // Trunk, then tiers from the bottom up so each upper tier laps over the one below.
   el("rect", { x: L.cx - 22, y: L.base - 8, width: 44, height: 40, rx: 4, fill: "var(--trunk)" }, back);
@@ -137,7 +172,7 @@ function draw() {
   gRows = []; gLabs = [];
   G.forEach((g, i) => {
     const row = L.rows[i], t = Math.sqrt(g.each / uMax);
-    const fill = shade(t), ink = inkOn(t);
+    const fill = giftFill(i), ink = giftInk(i);
     const gr = el("g", { class: "row", "data-i": i }, svg);
     row.xs.forEach((x, k) => {
       const o = el("g", { class: "orn", transform: `translate(${x.toFixed(1)},${row.y.toFixed(1)})`, tabindex: k === 0 ? 0 : -1, role: "button", "aria-label": `${g.gift}: ${cents(g.each)} each` }, gr);
@@ -145,12 +180,22 @@ function draw() {
       const sw = el("g", { class: "sway", style: `transform-origin:0px ${(-row.r - 9).toFixed(1)}px;animation-delay:${(-rand() * 6).toFixed(2)}s;animation-duration:${(4.5 + rand() * 3).toFixed(2)}s` }, o);
       el("line", { x1: 0, x2: 0, y1: -row.r - 9, y2: -row.r, stroke: "var(--faint)", "stroke-width": 1 }, sw);
       const b = el("g", { class: "ball" }, sw);
-      el("rect", { x: -Math.max(2.5, row.r * .22), y: -row.r - 3.5, width: Math.max(5, row.r * .44), height: 4.5, rx: 1, fill: "var(--faint)" }, b);
-      const spin = el("g", { class: "spin" }, b);
-      el("circle", { r: row.r, fill }, spin);
+      // silver cap with a wire loop
+      el("ellipse", { cx: 0, cy: -row.r - 5.2, rx: 2.2, ry: 2.2, fill: "none", stroke: "url(#capG)", "stroke-width": 1.1 }, b);
+      el("rect", { x: -Math.max(2.6, row.r * .24), y: -row.r - 3.8, width: Math.max(5.2, row.r * .48), height: 5, rx: 1.2, fill: "url(#capG)" }, b);
+      el("circle", { r: row.r, fill: `url(#bg${i})`, filter: "url(#dropF)" }, b);
+      // the picture, printed on the sphere; .spin carries the turn so the scale attribute below is kept
+      const clip = `cl${i}_${k}`;
+      el("clipPath", { id: clip }, b).appendChild(el("circle", { r: row.r - .4 }));
+      const holder = el("g", { "clip-path": `url(#${clip})` }, b);
+      const spin = el("g", { class: "spin" }, holder);
+      spin._r = row.r;
       const ic = el("g", { transform: `scale(${(row.r * .78 / 12).toFixed(3)})`, fill: ink, style: `color:${ink}` }, spin);
       ic.innerHTML = GIFT_ICONS[i].replace(/class="cut"/g, `fill="${fill}"`);
-      el("ellipse", { cx: -row.r * .38, cy: -row.r * .45, rx: row.r * .3, ry: row.r * .17, fill: "#fff", opacity: .22, transform: `rotate(-35 ${-row.r * .38} ${-row.r * .45})` }, b);
+      el("circle", { r: row.r, fill: "url(#shadeOv)", "pointer-events": "none" }, b);
+      el("circle", { r: row.r, fill: "url(#rimG)", "pointer-events": "none" }, b);
+      el("ellipse", { cx: -row.r * .36, cy: -row.r * .42, rx: row.r * .32, ry: row.r * .2, fill: "url(#hiG)", transform: `rotate(-35 ${-row.r * .36} ${-row.r * .42})`, "pointer-events": "none" }, b);
+      el("circle", { cx: row.r * .42, cy: row.r * .5, r: Math.max(.8, row.r * .07), fill: "#fff", opacity: .5, "pointer-events": "none" }, b);
       o.addEventListener("pointerenter", e => { hover(i, e); spinIt(spin, true); });
       o.addEventListener("pointermove", e => placeCard(e));
       o.addEventListener("pointerleave", () => hover(0));
@@ -165,6 +210,13 @@ function draw() {
     el("text", { x: 820, y: row.y + 1, class: "each" }, lab).textContent = `${cents(g.each)} each`;
     el("text", { x: 820, y: row.y + 16, class: "sum" }, lab);
     gLabs.push(lab);
+  });
+  // Colour key, bottom left of the stage
+  const key = el("g", { class: "key", transform: `translate(34,${(L.base + 22).toFixed(0)})` }, svg);
+  if (XMAS) ["people", "animals", "rings"].forEach((k, j) => {
+    const x = [0, 82, 236][j];
+    el("circle", { cx: x + 7, cy: -4, r: 7, fill: hcl(XC[k].h, XC[k].c, XC[k].L) }, key);
+    el("text", { x: x + 19, y: 1 }, key).textContent = XC[k].n;
   });
   updateLabels();
   updateRows(false);
@@ -197,7 +249,7 @@ function updateRows(animateNew, fromDay) {
     gr.classList.toggle("dim", !!f && !f.has(i));
     gLabs[i].classList.toggle("dim", !!f && !f.has(i));
     gr.classList.toggle("hot", !!f && f.has(i) && f.size === 1);
-    if (animateNew && shown && i >= fromDay && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (animateNew && shown && i >= fromDay && !calm()) {
       [...gr.querySelectorAll(".ball")].forEach((b, k) => b.animate(
         [{ transform: "translateY(-46px) scale(.4)", opacity: 0 }, { transform: "translateY(4px) scale(1.05)", opacity: 1, offset: .7 }, { transform: "none", opacity: 1 }],
         { duration: 520, delay: k * 45, easing: "ease-out", fill: "backwards" }));
@@ -232,7 +284,7 @@ function cardHTML(i) {
   const g = G[i], uMax = Math.max(...G.map(x => x.each)), t = Math.sqrt(g.each / uMax);
   const share = g.value / TOTAL, songCost = g.value * g.repeats;
   return `<button class="close" type="button" aria-label="Close">×</button>
-  <div class="top">${iconSVG(i, shade(t), inkOn(t), 52)}<div><h5>${esc(g.gift)}</h5><div class="d">The ${ORD[i]} day of Christmas · ${g.count} ${g.count === 1 ? "gift" : "gifts"}</div></div></div>
+  <div class="top">${iconSVG(i, giftFill(i), giftInk(i), 52)}<div><h5>${esc(g.gift)}</h5><div class="d">The ${ORD[i]} day of Christmas · ${g.count} ${g.count === 1 ? "gift" : "gifts"}</div></div></div>
   <dl><dt>One gift</dt><dd>${cents(g.each)}</dd>
   <dt>The day's set</dt><dd>${cents(g.value)}</dd>
   <dt>Share of one set</dt><dd>${(share * 100).toFixed(1)}%</dd>
@@ -296,7 +348,7 @@ function buildFindings() {
   FIND = [
     { rows: people, big: pct(sum(people)), title: "People cost the most",
       text: `The five days of hired people (milkmaids, ladies, lords, pipers and drummers) come to ${money(sum(people))} of the ${money(TOTAL)}. The birds and animals are ${pct(sum(animals))}, the golden rings ${pct(sum(rings))}.`,
-      split: [[sum(people), 0, "People"], [sum(animals), 2, "Birds and animals"], [sum(rings), 4, "Rings"]], of: TOTAL },
+      split: [[sum(people), 0, "People", "people"], [sum(animals), 2, "Birds and animals", "animals"], [sum(rings), 4, "Rings", "rings"]], of: TOTAL },
     { rows: [7, 10], big: pct(g(10).value + g(7).value), title: "Two days are more than half the bill",
       text: `Ten lords a-leaping (${money(g(10).value)}, ${pct(g(10).value)}) and seven swans a-swimming (${money(g(7).value)}, ${pct(g(7).value)}). The other ten days share the rest.`,
       split: [[g(10).value, 0, "Lords"], [g(7).value, 2, "Swans"], [TOTAL - g(10).value - g(7).value, 5, "Other ten days"]], of: TOTAL },
@@ -312,10 +364,10 @@ function findings() {
   const box = $("findings");
   if (!box) return;
   const stepT = [1, .8, .6, .45, .3, .12];
-  box.innerHTML = FIND.map((f, k) => `<button type="button" class="find ${state.hlPinned === k + 1 ? "on" : ""}" data-k="${k}">
+  box.innerHTML = FIND.map((f, k) => `<button type="button" class="find ${state.hlPinned === k + 1 ? "on" : ""}" data-k="${k}" title="${esc(f.text)}">
     <span class="big">${esc(f.big)}</span><h4>${esc(f.title)}</h4><p>${esc(f.text)}</p>
-    <span class="split">${f.split.map(([v, s]) => `<i style="width:${(v / f.of * 100).toFixed(1)}%;background:${shade(stepT[s])}"></i>`).join("")}</span>
-    <span class="keys">${f.split.map(([v, s, n]) => `<span><b style="background:${shade(stepT[s])}"></b>${esc(n)}</span>`).join("")}</span></button>`).join("");
+    <span class="split">${f.split.map(([v, s, n, x]) => `<i style="width:${(v / f.of * 100).toFixed(1)}%;background:${x && XMAS ? hcl(XC[x].h, XC[x].c, XC[x].L) : shade(stepT[s])}"></i>`).join("")}</span>
+    <span class="keys">${f.split.map(([v, s, n, x]) => `<span><b style="background:${x && XMAS ? hcl(XC[x].h, XC[x].c, XC[x].L) : shade(stepT[s])}"></b>${esc(n)}</span>`).join("")}</span></button>`).join("");
   box.querySelectorAll(".find").forEach(b => {
     const f = FIND[+b.dataset.k];
     b.onpointerenter = () => { if (!state.hlPinned) { state.hl = f.rows; updateRows(false); } };
@@ -325,7 +377,7 @@ function findings() {
       state.hl = f.rows; state.hlPinned = +b.dataset.k + 1; state.gift = 0; card.hidden = true;
       if (f.mode && f.mode !== state.mode) setMode(f.mode, true);
       state.day = 12; updateRows(false); findings(); sync();
-      $("stage").scrollIntoView({ behavior: "smooth", block: "start" });
+      if (innerWidth <= 900) $("stage").scrollIntoView({ behavior: "smooth", block: "start" });
     };
   });
 }
@@ -410,6 +462,15 @@ function setMode(m, quiet) {
   updateLabels();
   if (!quiet) { updateRows(false); sync(); }
 }
+function motionLabel() { const on = !calm(); $("motionBtn").textContent = on ? "Pause snow" : "Let it snow"; $("motionBtn").setAttribute("aria-pressed", on); }
+$("motionBtn").onclick = () => {
+  root.classList.toggle("still");
+  motionLabel();
+  if (!calm() && window.SPARKLE) SPARKLE.start();
+  const p = new URLSearchParams(location.search); calm() ? p.set("motion", "0") : p.delete("motion");
+  history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : "") + location.hash);
+};
+motionLabel();
 $("modeOnce").onclick = () => setMode("once");
 $("modeSong").onclick = () => setMode("song");
 $("themeBtn").onclick = () => { state.theme = dark() ? "light" : "dark"; applyTheme(); draw(); findings(); if (state.gift) showCard(state.gift - 1, true); sync(); };
@@ -420,7 +481,7 @@ function bars() {
   const f = focusSet();
   const row = (g, val, max, fmt) => {
     const t = Math.sqrt(g.each / uMax);
-    return `<div class="r ${f && !f.has(g.day - 1) ? "dim" : ""}" data-i="${g.day - 1}">${iconSVG(g.day - 1, shade(t), inkOn(t), 22)}<span>${g.count} ${esc(g.short)}</span><span class="t"><i style="width:${(val / max * 100).toFixed(1)}%;background:${shade(t)}"></i></span><span class="v">${fmt(val)}</span></div>`;
+    return `<div class="r ${f && !f.has(g.day - 1) ? "dim" : ""}" data-i="${g.day - 1}">${iconSVG(g.day - 1, giftFill(g.day - 1), giftInk(g.day - 1), 22)}<span>${g.count} ${esc(g.short)}</span><span class="t"><i style="width:${(val / max * 100).toFixed(1)}%;background:${giftFill(g.day - 1)}"></i></span><span class="v">${fmt(val)}</span></div>`;
   };
   const dv = g => song ? g.value * g.repeats : g.value, dMax = Math.max(...G.map(dv));
   $("byDayTitle").textContent = song ? "Which days cost the most, singing every verse?" : "Which days cost the most?";
@@ -457,6 +518,7 @@ function fit() {
   const hero = $("hero"), top = hero.getBoundingClientRect().top + scrollY;
   const h = innerHeight - top - $("dock").offsetHeight - 6;
   hero.style.height = Math.max(innerWidth < 700 ? 360 : 420, h) + "px";
+  $("side").style.height = innerWidth > 900 ? hero.style.height : "";
 }
 addEventListener("resize", fit);
 fit();

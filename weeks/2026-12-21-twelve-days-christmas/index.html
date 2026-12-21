@@ -6,19 +6,28 @@
 <title>78 Gifts on the Tree: The Twelve Days of Christmas, Priced for 2026</title>
 <meta name="claude:search" content="An interactive Christmas tree data viz of the Twelve Days of Christmas gift prices for 2026. Each row of the tree holds as many ornaments as its verse sings, from one partridge at the top to twelve drummers at the base, each ornament a small picture of its gift sized by its price. Hover for prices, play the days, follow the story or switch to the whole song's 364 gifts.">
 <meta name="description" content="The Twelve Days of Christmas priced for 2026, as a tree of 78 gift ornaments. Makeover Monday, 21 December 2026.">
-<link rel="preload" href="vendor/fonts/fraunces-700-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="preload" href="vendor/fonts/mountains-of-christmas-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/fonts/great-vibes-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div class="viz-root">
   <header class="masthead">
+    <p class="kicker">On the twelfth day of Christmas, my true love sent to me…</p>
     <div class="titleblock">
-      <h1 id="title">78 Gifts on the Tree</h1>
-      <p class="sub">The Twelve Days of Christmas, priced for 2026 by the PNC Christmas Price Index. Every row holds as many gifts as its verse sings; each ornament is one gift, sized by what it costs.</p>
+      <h1 id="title"><svg class="holly" viewBox="0 0 64 44" aria-hidden="true">
+        <path class="leaf" d="M30 24c-6-2-10-8-20-6c3 2 1 5 4 6c-3 1-1 4-5 6c8 3 14-1 21-6z"/>
+        <path class="leaf" d="M34 24c6-2 10-8 20-6c-3 2-1 5-4 6c3 1 1 4 5 6c-8 3-14-1-21-6z"/>
+        <path class="leaf" d="M32 22c-3-5-1-11-6-18c3 1 4 4 6 3c1 3 4 2 5 5c-1 4-3 7-5 10z"/>
+        <circle class="berry" cx="28" cy="27" r="4.4"/><circle class="berry" cx="36" cy="27.5" r="4.4"/><circle class="berry" cx="32" cy="33" r="4.4"/>
+        <circle class="shine" cx="26.6" cy="25.6" r="1.1"/><circle class="shine" cx="34.6" cy="26.1" r="1.1"/><circle class="shine" cx="30.6" cy="31.6" r="1.1"/>
+      </svg><span>78 Gifts on the Tree</span></h1>
+      <p class="sub">The Twelve Days of Christmas, priced for 2026 by the <b>PNC Christmas Price Index</b>. Every row holds as many gifts as its verse sings; <b>each ornament is one gift</b>, sized by what it costs.</p>
     </div>
     <div class="kpis" id="kpis" role="group" aria-label="Totals"></div>
   </header>
 
+  <div class="candy" aria-hidden="true"></div>
   <nav class="toolbar" aria-label="View options">
     <div class="seg" role="group" aria-label="What to count">
       <button type="button" id="modeOnce" aria-pressed="true" title="Every gift in the song bought once: 78 gifts">One set of each gift</button>
@@ -29,23 +38,28 @@
   </nav>
 
   <section class="stage" id="stage">
+   <div class="heroRow">
     <div class="hero" id="hero">
       <svg id="tree" role="img" aria-label="A Christmas tree of 78 gift ornaments, one row per day of Christmas"></svg>
       <div class="story" id="story" role="region" aria-live="polite" aria-label="Story" hidden></div>
       <aside class="card" id="card" hidden></aside>
     </div>
+    <aside class="side" id="side" aria-label="What the numbers say">
+      <h2>What the numbers say</h2>
+      <p class="note">Hover a finding to light up its gifts; click to keep it lit.</p>
+      <div class="findings" id="findings"></div>
+    </aside>
+   </div>
     <div class="dock" id="dock">
       <button class="dockbtn" id="storyBtn" type="button" aria-pressed="false">Tell me the story</button>
       <button class="play" id="play" type="button" aria-label="Play the twelve days">▶</button>
+      <button class="motionbtn" id="motionBtn" type="button" aria-pressed="true" title="Snow, glitter and spinning ornaments">Pause snow</button>
       <div class="days" id="days" role="group" aria-label="Show the tree up to a day"></div>
       <div class="dayread"><b id="dayText"></b><small id="dayNote"></small></div>
     </div>
   </section>
 
   <section class="below" id="below">
-    <h2>What the numbers say</h2>
-    <p class="note lead">Hover a finding to light up its gifts on the tree; click to jump back up and keep it lit.</p>
-    <div class="findings" id="findings"></div>
     <h2>Where the money goes</h2>
     <div class="grid2">
       <article class="panel">
@@ -62,11 +76,11 @@
       <div class="scroll"><table id="table"></table></div>
       <p class="note"><a id="csv" download="twelve-days-2026.csv">Download the data (CSV)</a></p>
     </article>
-    <p class="note foot">Source: the PNC Christmas Price Index®, via Makeover Monday: the 2026 estimated cost of one set of each gift in the song (a set covers all the gifts that day, for example all five golden rings). PNC has priced the song every year since 1984 as a light-hearted mirror of the US Consumer Price Index. "Every verse" counts each gift every time the song sings it: day one is sung twelve times, day twelve once. The four cheapest gifts are drawn at one small size so their pictures stay visible; exact prices are on each row.</p>
+    <p class="note foot">Source: the PNC Christmas Price Index®, via Makeover Monday: the 2026 estimated cost of one set of each gift in the song (a set covers all the gifts that day, for example all five golden rings). PNC has priced the song every year since 1984 as a light-hearted mirror of the US Consumer Price Index. "Every verse" counts each gift every time the song sings it: day one is sung twelve times, day twelve once. Lighter ornaments are dearer gifts. The four cheapest gifts are drawn at one small size so their pictures stay visible; exact prices are on each row.</p>
   </section>
 </div>
 <script src="icons.js?v=1"></script>
-<script src="sparkle.js?v=1"></script>
-<script src="app.js?v=4"></script>
+<script src="sparkle.js?v=2"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
