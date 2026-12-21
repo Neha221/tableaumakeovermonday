@@ -16,10 +16,11 @@ button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 .viz-root{max-width:1240px;margin:0 auto;padding:0 16px}
-.masthead{display:flex;gap:24px;align-items:flex-end;justify-content:space-between;padding:14px 0 8px;flex-wrap:wrap}
-.titleblock{flex:1 1 360px}
+/* Header: words on the left, the three gift tags stacked on the right, both centred on one axis. */
+.masthead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:28px;padding:12px 0 6px}
+.titleblock{min-width:0}
 /* Festive headline: a script kicker from the song, hand-lettered title with holly, candy-cane rule. */
-.kicker{flex:1 0 100%;margin:0 0 -18px;font:400 38px/1.15 "Great Vibes",cursive;color:var(--accent);text-shadow:0 0 12px var(--glow)}
+.kicker{grid-column:1/-1;margin:0 0 -8px;font:400 38px/1.15 "Great Vibes",cursive;color:var(--accent);text-shadow:0 0 12px var(--glow)}
 h1{display:flex;align-items:center;gap:10px;margin:0 0 4px;font:700 44px/1.02 "Mountains of Christmas",Fraunces,Georgia,serif;letter-spacing:.01em;
   color:var(--ink);text-shadow:0 -2px 0 rgba(255,255,255,.9),0 0 18px var(--glow),0 3px 0 color-mix(in srgb,var(--accent) 55%,transparent)}
 :root[data-theme=light] h1{text-shadow:0 0 14px var(--glow),0 3px 0 color-mix(in srgb,var(--accent) 35%,transparent)}
@@ -29,7 +30,9 @@ h1{display:flex;align-items:center;gap:10px;margin:0 0 4px;font:700 44px/1.02 "M
 .candy{height:6px;border-radius:3px;margin:2px 0 8px;background:repeating-linear-gradient(-45deg,var(--accent) 0 10px,#fff4f2 10px 20px);box-shadow:0 0 10px var(--glow);opacity:.9}
 .sub{margin:6px 0 0;color:var(--ink);max-width:62ch;font-size:16.5px;line-height:1.4;padding:4px 0 4px 12px;border-left:3px solid var(--accent)}
 .sub b{color:var(--accent);font-weight:600}
-.kpis{display:flex;gap:10px;flex-wrap:wrap}
+.kpis{display:flex;flex-direction:column;gap:6px}
+.kpis .kpi{display:flex;align-items:baseline;gap:10px;min-width:250px;padding-top:4px;padding-bottom:4px}
+.kpis .kpi b{min-width:96px}
 .kpi{position:relative;background:var(--panel);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));padding:6px 12px 6px 26px;min-width:120px;
   clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 50%);border-radius:0 10px 10px 0}
 .kpi::before{content:"";position:absolute;left:9px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accent) 60%,transparent)}
@@ -130,5 +133,5 @@ th{color:var(--mute);font-weight:600}
 .view-hero .hero{height:calc(100vh - 150px)}
 .nostory #storyBtn{display:none}
 
-@media (max-width:700px){h1{font-size:32px}.holly{width:42px;height:30px}.kicker{font-size:26px;margin-bottom:-14px}.hero{height:70vh}.bars .r{grid-template-columns:22px 92px 1fr 64px}}
+@media (max-width:700px){h1{font-size:32px}.holly{width:42px;height:30px}.kicker{font-size:26px;margin-bottom:-4px}.masthead{grid-template-columns:1fr;row-gap:10px}.kpis{flex-direction:row;flex-wrap:wrap}.kpis .kpi{display:block;min-width:0}.hero{height:70vh}.bars .r{grid-template-columns:22px 92px 1fr 64px}}
 @media (prefers-reduced-motion:reduce){.star,.sway{animation:none}*{transition:none!important}}
