@@ -1,8 +1,8 @@
 /* Snow and glitter for the tree. Pure decoration, drawn on a canvas over the hero
-   that ignores the pointer. Off under prefers-reduced-motion and in hidden tabs.
+   that ignores the pointer. Paused by the dock button (root class "still") and in hidden tabs.
    app.js calls window.SPARKLE.setLayout(layout, svg) after every draw. */
 window.SPARKLE = (() => {
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const still = () => document.documentElement.classList.contains("still");
   let cv, ctx, hero, svgEl, L = null, flakes = [], glints = [], last = 0, raf = 0, W = 0, H = 0, dpr = 1;
   let seed = 2412;
   const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -56,7 +56,7 @@ window.SPARKLE = (() => {
   }
   function frame(now) {
     raf = 0;
-    if (reduce.matches || document.hidden) { ctx && ctx.clearRect(0, 0, cv.width, cv.height); return; }
+    if (still() || document.hidden) { ctx && ctx.clearRect(0, 0, cv.width, cv.height); return; }
     const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
     const dark = document.documentElement.dataset.theme !== "light";
     const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#e06a78";
@@ -90,7 +90,7 @@ window.SPARKLE = (() => {
     ctx.globalAlpha = 1;
     raf = requestAnimationFrame(frame);
   }
-  function start() { if (!raf && !reduce.matches && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function start() { if (!raf && !still() && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
 
   function init(heroEl) {
     hero = heroEl;
@@ -101,8 +101,7 @@ window.SPARKLE = (() => {
     const ro = new ResizeObserver(size); ro.observe(hero);
     size();
     document.addEventListener("visibilitychange", start);
-    reduce.addEventListener?.("change", start);
     start();
   }
-  return { init, setLayout(layout) { L = layout; glints = []; } };
+  return { init, start, setLayout(layout) { L = layout; glints = []; } };
 })();

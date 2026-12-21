@@ -91,7 +91,10 @@ const d3range = n => Array.from({ length: n }, (_, k) => k);
 /* ---------- motion: seeded RNG, 360 degree spins ---------- */
 let seed = 1225;
 const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Motion stays on even when the computer asks for reduced motion (Windows "Animation effects" off),
+// because the moving ornaments are what this page was asked for; the dock button pauses everything.
+const calm = () => root.classList.contains("still");
+if (Q.get("motion") === "0") root.classList.add("still");
 // A full turn seen from the side: the face narrows, shows its back (mirrored), and comes round again.
 function spinIt(g, fast) {
   if (calm() || g._spinning) return;
@@ -197,7 +200,7 @@ function updateRows(animateNew, fromDay) {
     gr.classList.toggle("dim", !!f && !f.has(i));
     gLabs[i].classList.toggle("dim", !!f && !f.has(i));
     gr.classList.toggle("hot", !!f && f.has(i) && f.size === 1);
-    if (animateNew && shown && i >= fromDay && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (animateNew && shown && i >= fromDay && !calm()) {
       [...gr.querySelectorAll(".ball")].forEach((b, k) => b.animate(
         [{ transform: "translateY(-46px) scale(.4)", opacity: 0 }, { transform: "translateY(4px) scale(1.05)", opacity: 1, offset: .7 }, { transform: "none", opacity: 1 }],
         { duration: 520, delay: k * 45, easing: "ease-out", fill: "backwards" }));
@@ -410,6 +413,15 @@ function setMode(m, quiet) {
   updateLabels();
   if (!quiet) { updateRows(false); sync(); }
 }
+function motionLabel() { const on = !calm(); $("motionBtn").textContent = on ? "Pause snow" : "Let it snow"; $("motionBtn").setAttribute("aria-pressed", on); }
+$("motionBtn").onclick = () => {
+  root.classList.toggle("still");
+  motionLabel();
+  if (!calm() && window.SPARKLE) SPARKLE.start();
+  const p = new URLSearchParams(location.search); calm() ? p.set("motion", "0") : p.delete("motion");
+  history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : "") + location.hash);
+};
+motionLabel();
 $("modeOnce").onclick = () => setMode("once");
 $("modeSong").onclick = () => setMode("song");
 $("themeBtn").onclick = () => { state.theme = dark() ? "light" : "dark"; applyTheme(); draw(); findings(); if (state.gift) showCard(state.gift - 1, true); sync(); };
