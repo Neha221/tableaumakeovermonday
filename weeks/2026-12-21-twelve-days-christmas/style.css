@@ -15,7 +15,9 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-se
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-.viz-root{max-width:1240px;margin:0 auto;padding:0 16px}
+.viz-root{max-width:1240px;margin:0 auto;padding:6px 26px 0}
+/* dashboard frame: a thin pine garland round the whole page edge */
+body::before{content:"";position:fixed;inset:0;border:12px solid transparent;border-image:url(garland.svg?v=1) 12 round;pointer-events:none;z-index:60}
 /* Header: words on the left, the three gift tags stacked on the right, both centred on one axis. */
 /* Header as a centred Christmas card: script line, title with holly, subtitle, then the gift tags in a row. */
 .masthead{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:10px 0 4px}
@@ -48,7 +50,7 @@ h1{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 4p
 .themebtn{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:13px}
 
 .stage{display:flex;flex-direction:column}
-.hero{position:relative;height:calc(100vh - 190px);min-height:440px;background:radial-gradient(ellipse at 50% 30%,var(--panel2),var(--bg) 70%);border:12px solid transparent;border-image:url(garland.svg?v=1) 12 round;background-clip:padding-box;overflow:hidden}
+.hero{position:relative;height:calc(100vh - 190px);min-height:440px;background:radial-gradient(ellipse at 50% 30%,var(--panel2),var(--bg) 70%);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 /* The frame is a thin pine garland with berries (garland.svg, a 9-slice tile made by garland.py). */
 #tree{width:100%;height:100%;display:block}
 .fx{position:absolute;inset:0;pointer-events:none}
