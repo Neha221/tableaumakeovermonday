@@ -27,7 +27,8 @@ h1{font:700 34px/1.05 Fraunces,Georgia,serif;margin:0 0 4px;letter-spacing:-.01e
 .seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
 .seg button{border:0;background:none;border-radius:999px;padding:6px 14px;cursor:pointer;color:var(--mute);font-weight:600;font-size:13px}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:0 0 12px var(--glow)}
-.hint{color:var(--faint);font-size:13px;flex:1}
+.explain{flex:1 1 300px;margin:0;font-size:13px;line-height:1.4;color:var(--mute)}
+.explain b{color:var(--ink)}
 .themebtn{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:13px}
 
 .stage{display:flex;flex-direction:column}
@@ -104,5 +105,5 @@ th{color:var(--mute);font-weight:600}
 .view-hero .hero{height:calc(100vh - 150px)}
 .nostory #storyBtn{display:none}
 
-@media (max-width:700px){h1{font-size:26px}.hero{height:70vh}.hint{display:none}.bars .r{grid-template-columns:22px 92px 1fr 64px}}
+@media (max-width:700px){h1{font-size:26px}.hero{height:70vh}.bars .r{grid-template-columns:22px 92px 1fr 64px}}
 @media (prefers-reduced-motion:reduce){.star,.sway{animation:none}*{transition:none!important}}

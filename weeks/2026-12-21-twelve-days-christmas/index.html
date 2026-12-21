@@ -7,7 +7,7 @@
 <meta name="claude:search" content="An interactive Christmas tree data viz of the Twelve Days of Christmas gift prices for 2026. Each row of the tree holds as many ornaments as its verse sings, from one partridge at the top to twelve drummers at the base, each ornament a small picture of its gift sized by its price. Hover for prices, play the days, follow the story or switch to the whole song's 364 gifts.">
 <meta name="description" content="The Twelve Days of Christmas priced for 2026, as a tree of 78 gift ornaments. Makeover Monday, 21 December 2026.">
 <link rel="preload" href="vendor/fonts/fraunces-700-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div class="viz-root">
@@ -21,10 +21,10 @@
 
   <nav class="toolbar" aria-label="View options">
     <div class="seg" role="group" aria-label="What to count">
-      <button type="button" id="modeOnce" aria-pressed="true">One set of each gift</button>
-      <button type="button" id="modeSong" aria-pressed="false">Every verse of the song</button>
+      <button type="button" id="modeOnce" aria-pressed="true" title="Every gift in the song bought once: 78 gifts">One set of each gift</button>
+      <button type="button" id="modeSong" aria-pressed="false" title="The song repeats earlier gifts every day: 364 gifts">Every verse of the song</button>
     </div>
-    <span class="hint" id="hint">Hover an ornament for its price. Click to keep the card open.</span>
+    <p class="explain" id="explain" aria-live="polite"></p>
     <button class="themebtn" id="themeBtn" type="button">Light</button>
   </nav>
 
@@ -63,6 +63,6 @@
   </section>
 </div>
 <script src="icons.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

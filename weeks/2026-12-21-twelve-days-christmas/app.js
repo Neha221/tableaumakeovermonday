@@ -213,9 +213,14 @@ function kpis() {
   const gifts = vis.reduce((a, g) => a + (song ? g.count * g.repeats : g.count), 0);
   const upto = state.day === 12 ? "all twelve days" : `days 1–${state.day}`;
   const cells = song
-    ? [[money(sum), `every verse, ${upto}`], [gifts.toLocaleString("en-US"), "gifts sent in the song"], [money(TOTAL), "one set of each gift"]]
-    : [[money(sum), `one set of each gift, ${upto}`], [gifts, "gifts on the tree"], [money(SONG), "if every verse is sung"]];
+    ? [[money(sum), `every verse, ${upto}`], [gifts.toLocaleString("en-US"), "gifts, repeats included"], [money(TOTAL), "each gift once"]]
+    : [[money(sum), `each gift once, ${upto}`], [gifts, "gifts on the tree"], [money(SONG), "if gifts repeat each verse"]];
   $("kpis").innerHTML = cells.map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join("");
+  // Plain-English meaning of the two counts, next to the toggle.
+  const p = G[0], d2 = G[1], last = G[11];
+  $("explain").innerHTML = song
+    ? `<b>Every verse:</b> the song repeats earlier gifts each day. Day 2 brings ${d2.count} turtle doves <i>and</i> another partridge, day 3 adds hens, doves and a partridge again, so by day 12 your true love has sent ${SONG_GIFTS} gifts costing ${money(SONG)}.`
+    : `<b>One set of each gift</b> means buying everything in the song once: ${p.count} partridge, ${d2.count} turtle doves, ${G[2].count} hens … ${last.count} drummers, 78 gifts in all, for ${money(TOTAL)}. That is PNC's Christmas Price Index. Hover an ornament for its price.`;
 }
 
 /* ---------- card ---------- */
