@@ -39,6 +39,15 @@ const dark = () => state.theme === "dark";
 // t in 0..1: 1 = the dearest gift, drawn with the most contrast.
 function shadeL(t) { return dark() ? 40 + t * 48 : 74 - t * 46; }
 function shade(t) { const L = shadeL(t); return hcl(HUE, CHROMA * (t < .08 || t > .92 ? .8 : 1), L); }
+// Ornaments in Christmas colours (NEHA's ask; an exception to the one-hue rule, like the fireworks week).
+// Each colour is a kind of gift: red for the hired people, green for the birds and animals, gold for the rings.
+const XC = { people: { h: 22, c: 72, L: 44, n: "People" }, animals: { h: 148, c: 44, L: 40, n: "Birds and animals" }, rings: { h: 82, c: 62, L: 74, n: "Gold rings" } };
+const KIND = d => d === 5 ? "rings" : d >= 8 ? "people" : "animals";
+const kc = i => XC[KIND(i + 1)];
+const giftFill = i => { const k = kc(i); return hcl(k.h, k.c, k.L); };
+const giftLite = i => { const k = kc(i); return hcl(k.h, k.c * .55, Math.min(96, k.L + 26)); };
+const giftDeep = i => { const k = kc(i); return hcl(k.h, k.c, Math.max(14, k.L - 24)); };
+const giftInk = i => { const k = kc(i); return k.L > 60 ? hcl(k.h, 30, 20) : "#fff7f2"; };
 function inkOn(t) { return shadeL(t) > 60 ? hcl(HUE, 25, 16) : hcl(HUE, 8, 97); }
 function applyTheme() {
   root.dataset.theme = state.theme;
@@ -134,7 +143,7 @@ function draw() {
   const defs = el("defs", {}, svg);
   defs.innerHTML = G.map((g, i) => {
     const t = Math.sqrt(g.each / uMaxD), Lb = shadeL(t);
-    return `<radialGradient id="bg${i}" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="${hcl(HUE, CHROMA * .45, Math.min(97, Lb + 22))}"/><stop offset=".5" stop-color="${shade(t)}"/><stop offset="1" stop-color="${hcl(HUE, CHROMA, Math.max(16, Lb - 28))}"/></radialGradient>`;
+    return `<radialGradient id="bg${i}" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="${giftLite(i)}"/><stop offset=".5" stop-color="${giftFill(i)}"/><stop offset="1" stop-color="${giftDeep(i)}"/></radialGradient>`;
   }).join("") + `
     <radialGradient id="shadeOv" cx="36%" cy="30%" r="78%"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>
     <radialGradient id="hiG" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".4" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
@@ -160,7 +169,7 @@ function draw() {
   gRows = []; gLabs = [];
   G.forEach((g, i) => {
     const row = L.rows[i], t = Math.sqrt(g.each / uMax);
-    const fill = shade(t), ink = inkOn(t);
+    const fill = giftFill(i), ink = giftInk(i);
     const gr = el("g", { class: "row", "data-i": i }, svg);
     row.xs.forEach((x, k) => {
       const o = el("g", { class: "orn", transform: `translate(${x.toFixed(1)},${row.y.toFixed(1)})`, tabindex: k === 0 ? 0 : -1, role: "button", "aria-label": `${g.gift}: ${cents(g.each)} each` }, gr);
@@ -198,6 +207,13 @@ function draw() {
     el("text", { x: 820, y: row.y + 1, class: "each" }, lab).textContent = `${cents(g.each)} each`;
     el("text", { x: 820, y: row.y + 16, class: "sum" }, lab);
     gLabs.push(lab);
+  });
+  // Colour key, bottom left of the stage
+  const key = el("g", { class: "key", transform: `translate(34,${(L.base + 22).toFixed(0)})` }, svg);
+  ["people", "animals", "rings"].forEach((k, j) => {
+    const x = [0, 82, 236][j];
+    el("circle", { cx: x + 7, cy: -4, r: 7, fill: hcl(XC[k].h, XC[k].c, XC[k].L) }, key);
+    el("text", { x: x + 19, y: 1 }, key).textContent = XC[k].n;
   });
   updateLabels();
   updateRows(false);
@@ -265,7 +281,7 @@ function cardHTML(i) {
   const g = G[i], uMax = Math.max(...G.map(x => x.each)), t = Math.sqrt(g.each / uMax);
   const share = g.value / TOTAL, songCost = g.value * g.repeats;
   return `<button class="close" type="button" aria-label="Close">×</button>
-  <div class="top">${iconSVG(i, shade(t), inkOn(t), 52)}<div><h5>${esc(g.gift)}</h5><div class="d">The ${ORD[i]} day of Christmas · ${g.count} ${g.count === 1 ? "gift" : "gifts"}</div></div></div>
+  <div class="top">${iconSVG(i, giftFill(i), giftInk(i), 52)}<div><h5>${esc(g.gift)}</h5><div class="d">The ${ORD[i]} day of Christmas · ${g.count} ${g.count === 1 ? "gift" : "gifts"}</div></div></div>
   <dl><dt>One gift</dt><dd>${cents(g.each)}</dd>
   <dt>The day's set</dt><dd>${cents(g.value)}</dd>
   <dt>Share of one set</dt><dd>${(share * 100).toFixed(1)}%</dd>
@@ -329,7 +345,7 @@ function buildFindings() {
   FIND = [
     { rows: people, big: pct(sum(people)), title: "People cost the most",
       text: `The five days of hired people (milkmaids, ladies, lords, pipers and drummers) come to ${money(sum(people))} of the ${money(TOTAL)}. The birds and animals are ${pct(sum(animals))}, the golden rings ${pct(sum(rings))}.`,
-      split: [[sum(people), 0, "People"], [sum(animals), 2, "Birds and animals"], [sum(rings), 4, "Rings"]], of: TOTAL },
+      split: [[sum(people), 0, "People", "people"], [sum(animals), 2, "Birds and animals", "animals"], [sum(rings), 4, "Rings", "rings"]], of: TOTAL },
     { rows: [7, 10], big: pct(g(10).value + g(7).value), title: "Two days are more than half the bill",
       text: `Ten lords a-leaping (${money(g(10).value)}, ${pct(g(10).value)}) and seven swans a-swimming (${money(g(7).value)}, ${pct(g(7).value)}). The other ten days share the rest.`,
       split: [[g(10).value, 0, "Lords"], [g(7).value, 2, "Swans"], [TOTAL - g(10).value - g(7).value, 5, "Other ten days"]], of: TOTAL },
@@ -347,8 +363,8 @@ function findings() {
   const stepT = [1, .8, .6, .45, .3, .12];
   box.innerHTML = FIND.map((f, k) => `<button type="button" class="find ${state.hlPinned === k + 1 ? "on" : ""}" data-k="${k}">
     <span class="big">${esc(f.big)}</span><h4>${esc(f.title)}</h4><p>${esc(f.text)}</p>
-    <span class="split">${f.split.map(([v, s]) => `<i style="width:${(v / f.of * 100).toFixed(1)}%;background:${shade(stepT[s])}"></i>`).join("")}</span>
-    <span class="keys">${f.split.map(([v, s, n]) => `<span><b style="background:${shade(stepT[s])}"></b>${esc(n)}</span>`).join("")}</span></button>`).join("");
+    <span class="split">${f.split.map(([v, s, n, x]) => `<i style="width:${(v / f.of * 100).toFixed(1)}%;background:${x ? hcl(XC[x].h, XC[x].c, XC[x].L) : shade(stepT[s])}"></i>`).join("")}</span>
+    <span class="keys">${f.split.map(([v, s, n, x]) => `<span><b style="background:${x ? hcl(XC[x].h, XC[x].c, XC[x].L) : shade(stepT[s])}"></b>${esc(n)}</span>`).join("")}</span></button>`).join("");
   box.querySelectorAll(".find").forEach(b => {
     const f = FIND[+b.dataset.k];
     b.onpointerenter = () => { if (!state.hlPinned) { state.hl = f.rows; updateRows(false); } };
@@ -462,7 +478,7 @@ function bars() {
   const f = focusSet();
   const row = (g, val, max, fmt) => {
     const t = Math.sqrt(g.each / uMax);
-    return `<div class="r ${f && !f.has(g.day - 1) ? "dim" : ""}" data-i="${g.day - 1}">${iconSVG(g.day - 1, shade(t), inkOn(t), 22)}<span>${g.count} ${esc(g.short)}</span><span class="t"><i style="width:${(val / max * 100).toFixed(1)}%;background:${shade(t)}"></i></span><span class="v">${fmt(val)}</span></div>`;
+    return `<div class="r ${f && !f.has(g.day - 1) ? "dim" : ""}" data-i="${g.day - 1}">${iconSVG(g.day - 1, giftFill(g.day - 1), giftInk(g.day - 1), 22)}<span>${g.count} ${esc(g.short)}</span><span class="t"><i style="width:${(val / max * 100).toFixed(1)}%;background:${giftFill(g.day - 1)}"></i></span><span class="v">${fmt(val)}</span></div>`;
   };
   const dv = g => song ? g.value * g.repeats : g.value, dMax = Math.max(...G.map(dv));
   $("byDayTitle").textContent = song ? "Which days cost the most, singing every verse?" : "Which days cost the most?";
