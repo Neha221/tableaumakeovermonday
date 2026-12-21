@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>78 Gifts on the Tree: The Twelve Days of Christmas, Priced for 2026</title>
+<meta name="claude:search" content="An interactive Christmas tree data viz of the Twelve Days of Christmas gift prices for 2026. Each row of the tree holds as many ornaments as its verse sings, from one partridge at the top to twelve drummers at the base, each ornament a small picture of its gift sized by its price. Hover for prices, play the days, follow the story or switch to the whole song's 364 gifts.">
+<meta name="description" content="The Twelve Days of Christmas priced for 2026, as a tree of 78 gift ornaments. Makeover Monday, 21 December 2026.">
+<link rel="preload" href="vendor/fonts/fraunces-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="viz-root">
+  <header class="masthead">
+    <div class="titleblock">
+      <h1 id="title">78 Gifts on the Tree</h1>
+      <p class="sub">The Twelve Days of Christmas, priced for 2026 by the PNC Christmas Price Index. Every row holds as many gifts as its verse sings; each ornament is one gift, sized by what it costs.</p>
+    </div>
+    <div class="kpis" id="kpis" role="group" aria-label="Totals"></div>
+  </header>
+
+  <nav class="toolbar" aria-label="View options">
+    <div class="seg" role="group" aria-label="What to count">
+      <button type="button" id="modeOnce" aria-pressed="true">One set of each gift</button>
+      <button type="button" id="modeSong" aria-pressed="false">Every verse of the song</button>
+    </div>
+    <span class="hint" id="hint">Hover an ornament for its price. Click to keep the card open.</span>
+    <button class="themebtn" id="themeBtn" type="button">Light</button>
+  </nav>
+
+  <section class="stage" id="stage">
+    <div class="hero" id="hero">
+      <svg id="tree" role="img" aria-label="A Christmas tree of 78 gift ornaments, one row per day of Christmas"></svg>
+      <div class="story" id="story" role="region" aria-live="polite" aria-label="Story" hidden></div>
+      <aside class="card" id="card" hidden></aside>
+    </div>
+    <div class="dock" id="dock">
+      <button class="dockbtn" id="storyBtn" type="button" aria-pressed="false">Tell me the story</button>
+      <button class="play" id="play" type="button" aria-label="Play the twelve days">▶</button>
+      <div class="days" id="days" role="group" aria-label="Show the tree up to a day"></div>
+      <div class="dayread"><b id="dayText"></b><small id="dayNote"></small></div>
+    </div>
+  </section>
+
+  <section class="below" id="below">
+    <h2>Where the money goes</h2>
+    <div class="grid2">
+      <article class="panel">
+        <h3 id="byDayTitle">Which days cost the most?</h3>
+        <div class="bars" id="byDay"></div>
+      </article>
+      <article class="panel">
+        <h3>What does one gift cost?</h3>
+        <div class="bars" id="byUnit"></div>
+      </article>
+    </div>
+    <article class="panel">
+      <h3>Every gift</h3>
+      <div class="scroll"><table id="table"></table></div>
+      <p class="note"><a id="csv" download="twelve-days-2026.csv">Download the data (CSV)</a></p>
+    </article>
+    <p class="note foot">Source: the PNC Christmas Price Index®, via Makeover Monday: the 2026 estimated cost of one set of each gift in the song (a set covers all the gifts that day, for example all five golden rings). PNC has priced the song every year since 1984 as a light-hearted mirror of the US Consumer Price Index. "Every verse" counts each gift every time the song sings it: day one is sung twelve times, day twelve once. The four cheapest gifts are drawn at one small size so their pictures stay visible; exact prices are on each row.</p>
+  </section>
+</div>
+<script src="icons.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

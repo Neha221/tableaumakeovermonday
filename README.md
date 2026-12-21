@@ -6,6 +6,7 @@ Bespoke interactive data apps for Tableau Makeover Monday, hosted on GitHub Page
 
 Each week lives in its own folder, `weeks/<YYYY-MM-DD>-<slug>/`.
 
+- **2026-12-21** · [78 Gifts on the Tree: The Twelve Days of Christmas, Priced for 2026](https://neha221.github.io/tableaumakeovermonday/weeks/2026-12-21-twelve-days-christmas/): the PNC Christmas Price Index as a tree of 78 gift ornaments, each a picture of its gift sized by price (`weeks/2026-12-21-twelve-days-christmas/`)
 - **2026-12-14** · [The Start Line: 5,002 Promises for a New Year](https://neha221.github.io/tableaumakeovermonday/weeks/2026-12-14-new-year-resolutions/): New Year's resolutions tweeted across the US, a movie-trailer of glowing grains filling 2015 (`weeks/2026-12-14-new-year-resolutions/`)
 - **2026-12-07** · [The Integrity Exchange: Corruption Perceptions Index 2020](https://neha221.github.io/tableaumakeovermonday/weeks/2026-12-07-corruption-perceptions/): challenge build of NEHA's first Tableau Public viz, 180 countries on one trading board (`weeks/2026-12-07-corruption-perceptions/`)
 - **2026-12-07** · [Grounded & Delayed: Four Days of Global Flight Disruptions](https://neha221.github.io/tableaumakeovermonday/weeks/2026-12-07-flight-delays/): flight delays and cancellations around the US ground stop, 11–14 November 2026 (`weeks/2026-12-07-flight-delays/`)
