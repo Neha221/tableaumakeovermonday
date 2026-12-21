@@ -44,10 +44,13 @@ function shade(t) { const L = shadeL(t); return hcl(HUE, CHROMA * (t < .08 || t 
 const XC = { people: { h: 22, c: 72, L: 44, n: "People" }, animals: { h: 148, c: 44, L: 40, n: "Birds and animals" }, rings: { h: 82, c: 62, L: 74, n: "Gold rings" } };
 const KIND = d => d === 5 ? "rings" : d >= 8 ? "people" : "animals";
 const kc = i => XC[KIND(i + 1)];
-const giftFill = i => { const k = kc(i); return hcl(k.h, k.c, k.L); };
-const giftLite = i => { const k = kc(i); return hcl(k.h, k.c * .55, Math.min(96, k.L + 26)); };
-const giftDeep = i => { const k = kc(i); return hcl(k.h, k.c, Math.max(14, k.L - 24)); };
-const giftInk = i => { const k = kc(i); return k.L > 60 ? hcl(k.h, 30, 20) : "#fff7f2"; };
+// NEHA then chose the original cranberry shades (lighter = dearer gift). ?palette=xmas brings the red/green/gold back.
+const XMAS = Q.get("palette") === "xmas";
+const tOf = i => Math.sqrt(G[i].each / Math.max(...G.map(g => g.each)));
+const giftFill = i => { if (!XMAS) return shade(tOf(i)); const k = kc(i); return hcl(k.h, k.c, k.L); };
+const giftLite = i => { if (!XMAS) return hcl(HUE, CHROMA * .45, Math.min(97, shadeL(tOf(i)) + 22)); const k = kc(i); return hcl(k.h, k.c * .55, Math.min(96, k.L + 26)); };
+const giftDeep = i => { if (!XMAS) return hcl(HUE, CHROMA, Math.max(16, shadeL(tOf(i)) - 28)); const k = kc(i); return hcl(k.h, k.c, Math.max(14, k.L - 24)); };
+const giftInk = i => { if (!XMAS) return inkOn(tOf(i)); const k = kc(i); return k.L > 60 ? hcl(k.h, 30, 20) : "#fff7f2"; };
 function inkOn(t) { return shadeL(t) > 60 ? hcl(HUE, 25, 16) : hcl(HUE, 8, 97); }
 function applyTheme() {
   root.dataset.theme = state.theme;
@@ -210,7 +213,7 @@ function draw() {
   });
   // Colour key, bottom left of the stage
   const key = el("g", { class: "key", transform: `translate(34,${(L.base + 22).toFixed(0)})` }, svg);
-  ["people", "animals", "rings"].forEach((k, j) => {
+  if (XMAS) ["people", "animals", "rings"].forEach((k, j) => {
     const x = [0, 82, 236][j];
     el("circle", { cx: x + 7, cy: -4, r: 7, fill: hcl(XC[k].h, XC[k].c, XC[k].L) }, key);
     el("text", { x: x + 19, y: 1 }, key).textContent = XC[k].n;
@@ -363,8 +366,8 @@ function findings() {
   const stepT = [1, .8, .6, .45, .3, .12];
   box.innerHTML = FIND.map((f, k) => `<button type="button" class="find ${state.hlPinned === k + 1 ? "on" : ""}" data-k="${k}" title="${esc(f.text)}">
     <span class="big">${esc(f.big)}</span><h4>${esc(f.title)}</h4><p>${esc(f.text)}</p>
-    <span class="split">${f.split.map(([v, s, n, x]) => `<i style="width:${(v / f.of * 100).toFixed(1)}%;background:${x ? hcl(XC[x].h, XC[x].c, XC[x].L) : shade(stepT[s])}"></i>`).join("")}</span>
-    <span class="keys">${f.split.map(([v, s, n, x]) => `<span><b style="background:${x ? hcl(XC[x].h, XC[x].c, XC[x].L) : shade(stepT[s])}"></b>${esc(n)}</span>`).join("")}</span></button>`).join("");
+    <span class="split">${f.split.map(([v, s, n, x]) => `<i style="width:${(v / f.of * 100).toFixed(1)}%;background:${x && XMAS ? hcl(XC[x].h, XC[x].c, XC[x].L) : shade(stepT[s])}"></i>`).join("")}</span>
+    <span class="keys">${f.split.map(([v, s, n, x]) => `<span><b style="background:${x && XMAS ? hcl(XC[x].h, XC[x].c, XC[x].L) : shade(stepT[s])}"></b>${esc(n)}</span>`).join("")}</span></button>`).join("");
   box.querySelectorAll(".find").forEach(b => {
     const f = FIND[+b.dataset.k];
     b.onpointerenter = () => { if (!state.hlPinned) { state.hl = f.rows; updateRows(false); } };
