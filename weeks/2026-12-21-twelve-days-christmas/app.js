@@ -99,10 +99,17 @@ if (Q.get("motion") === "0") root.classList.add("still");
 function spinIt(g, fast) {
   if (calm() || g._spinning) return;
   g._spinning = true;
+  // The picture is printed on a sphere: it slides to the right edge while foreshortening,
+  // disappears round the back, and comes back in from the left edge.
+  const d = (g._r || 10) * .62;
   const a = g.animate([
-    { transform: "scaleX(1)" }, { transform: "scaleX(0.02)", offset: .25 }, { transform: "scaleX(-1)", offset: .5 },
-    { transform: "scaleX(-0.02)", offset: .75 }, { transform: "scaleX(1)" }],
-    { duration: fast ? 1100 : 1800, easing: "ease-in-out" });
+    { transform: "translateX(0px) scaleX(1)", opacity: 1, easing: "ease-in" },
+    { transform: `translateX(${d}px) scaleX(0.06)`, opacity: .85, offset: .3 },
+    { transform: `translateX(${d}px) scaleX(0.06)`, opacity: 0, offset: .31 },
+    { transform: `translateX(${-d}px) scaleX(0.06)`, opacity: 0, offset: .69 },
+    { transform: `translateX(${-d}px) scaleX(0.06)`, opacity: .85, offset: .7, easing: "ease-out" },
+    { transform: "translateX(0px) scaleX(1)", opacity: 1 }],
+    { duration: fast ? 1300 : 2000 });
   a.onfinish = a.oncancel = () => { g._spinning = false; };
 }
 // Every so often a few ornaments turn by themselves, like baubles caught by a draught.
@@ -121,6 +128,19 @@ function draw() {
   window.SPARKLE && SPARKLE.setLayout(L);
   svg.setAttribute("viewBox", `0 0 ${L.W} ${L.H}`);
   svg.innerHTML = "";
+  const uMaxD = Math.max(...G.map(g => g.each));
+  // 3D glass baubles: a lit-from-top-left sphere gradient per gift, a shading layer laid over
+  // the picture so it looks printed on the curve, a specular highlight, a silver cap and a soft shadow.
+  const defs = el("defs", {}, svg);
+  defs.innerHTML = G.map((g, i) => {
+    const t = Math.sqrt(g.each / uMaxD), Lb = shadeL(t);
+    return `<radialGradient id="bg${i}" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="${hcl(HUE, CHROMA * .45, Math.min(97, Lb + 22))}"/><stop offset=".5" stop-color="${shade(t)}"/><stop offset="1" stop-color="${hcl(HUE, CHROMA, Math.max(16, Lb - 28))}"/></radialGradient>`;
+  }).join("") + `
+    <radialGradient id="shadeOv" cx="36%" cy="30%" r="78%"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>
+    <radialGradient id="hiG" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".4" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="rimG" cx="50%" cy="50%" r="50%"><stop offset=".82" stop-color="#fff" stop-opacity="0"/><stop offset=".97" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="capG" x1="0" x2="1"><stop offset="0" stop-color="#8d939c"/><stop offset=".35" stop-color="#f2f4f7"/><stop offset=".6" stop-color="#b9bec6"/><stop offset="1" stop-color="#6b717a"/></linearGradient>
+    <filter id="dropF" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="1.5" dy="3" stdDeviation="2.2" flood-color="#000" flood-opacity=".45"/></filter>`;
   const back = el("g", {}, svg);
   // Trunk, then tiers from the bottom up so each upper tier laps over the one below.
   el("rect", { x: L.cx - 22, y: L.base - 8, width: 44, height: 40, rx: 4, fill: "var(--trunk)" }, back);
@@ -148,12 +168,22 @@ function draw() {
       const sw = el("g", { class: "sway", style: `transform-origin:0px ${(-row.r - 9).toFixed(1)}px;animation-delay:${(-rand() * 6).toFixed(2)}s;animation-duration:${(4.5 + rand() * 3).toFixed(2)}s` }, o);
       el("line", { x1: 0, x2: 0, y1: -row.r - 9, y2: -row.r, stroke: "var(--faint)", "stroke-width": 1 }, sw);
       const b = el("g", { class: "ball" }, sw);
-      el("rect", { x: -Math.max(2.5, row.r * .22), y: -row.r - 3.5, width: Math.max(5, row.r * .44), height: 4.5, rx: 1, fill: "var(--faint)" }, b);
-      const spin = el("g", { class: "spin" }, b);
-      el("circle", { r: row.r, fill }, spin);
+      // silver cap with a wire loop
+      el("ellipse", { cx: 0, cy: -row.r - 5.2, rx: 2.2, ry: 2.2, fill: "none", stroke: "url(#capG)", "stroke-width": 1.1 }, b);
+      el("rect", { x: -Math.max(2.6, row.r * .24), y: -row.r - 3.8, width: Math.max(5.2, row.r * .48), height: 5, rx: 1.2, fill: "url(#capG)" }, b);
+      el("circle", { r: row.r, fill: `url(#bg${i})`, filter: "url(#dropF)" }, b);
+      // the picture, printed on the sphere; .spin carries the turn so the scale attribute below is kept
+      const clip = `cl${i}_${k}`;
+      el("clipPath", { id: clip }, b).appendChild(el("circle", { r: row.r - .4 }));
+      const holder = el("g", { "clip-path": `url(#${clip})` }, b);
+      const spin = el("g", { class: "spin" }, holder);
+      spin._r = row.r;
       const ic = el("g", { transform: `scale(${(row.r * .78 / 12).toFixed(3)})`, fill: ink, style: `color:${ink}` }, spin);
       ic.innerHTML = GIFT_ICONS[i].replace(/class="cut"/g, `fill="${fill}"`);
-      el("ellipse", { cx: -row.r * .38, cy: -row.r * .45, rx: row.r * .3, ry: row.r * .17, fill: "#fff", opacity: .22, transform: `rotate(-35 ${-row.r * .38} ${-row.r * .45})` }, b);
+      el("circle", { r: row.r, fill: "url(#shadeOv)", "pointer-events": "none" }, b);
+      el("circle", { r: row.r, fill: "url(#rimG)", "pointer-events": "none" }, b);
+      el("ellipse", { cx: -row.r * .36, cy: -row.r * .42, rx: row.r * .32, ry: row.r * .2, fill: "url(#hiG)", transform: `rotate(-35 ${-row.r * .36} ${-row.r * .42})`, "pointer-events": "none" }, b);
+      el("circle", { cx: row.r * .42, cy: row.r * .5, r: Math.max(.8, row.r * .07), fill: "#fff", opacity: .5, "pointer-events": "none" }, b);
       o.addEventListener("pointerenter", e => { hover(i, e); spinIt(spin, true); });
       o.addEventListener("pointermove", e => placeCard(e));
       o.addEventListener("pointerleave", () => hover(0));
