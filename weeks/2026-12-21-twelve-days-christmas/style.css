@@ -27,7 +27,8 @@ h1{display:flex;align-items:center;gap:10px;margin:0 0 4px;font:700 44px/1.02 "M
 .holly .leaf{fill:#2f5a45;stroke:#1d3b2d;stroke-width:1}
 .holly .berry{fill:var(--accent)}.holly .shine{fill:#fff;opacity:.75}
 .candy{height:6px;border-radius:3px;margin:2px 0 8px;background:repeating-linear-gradient(-45deg,var(--accent) 0 10px,#fff4f2 10px 20px);box-shadow:0 0 10px var(--glow);opacity:.9}
-.sub{margin:0;color:var(--mute);max-width:66ch;font-size:14px}
+.sub{margin:6px 0 0;color:var(--ink);max-width:62ch;font-size:16.5px;line-height:1.4;padding:4px 0 4px 12px;border-left:3px solid var(--accent)}
+.sub b{color:var(--accent);font-weight:600}
 .kpis{display:flex;gap:10px;flex-wrap:wrap}
 .kpi{position:relative;background:var(--panel);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));padding:6px 12px 6px 26px;min-width:120px;
   clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 50%);border-radius:0 10px 10px 0}
@@ -125,7 +126,7 @@ th{color:var(--mute);font-weight:600}
 .note a{color:var(--accent)}
 
 /* Hero-only embed: the tree fills the Tableau object. */
-.view-hero .below,.view-hero .masthead .sub{display:none}
+.view-hero .below{display:none}
 .view-hero .hero{height:calc(100vh - 150px)}
 .nostory #storyBtn{display:none}
 
