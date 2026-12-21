@@ -207,8 +207,15 @@ function draw() {
     const lab = el("g", { class: "rowlab", "data-i": i }, svg);
     const lt = el("text", { x: 34, y: row.y + 7 }, lab);
     lt.innerHTML = `<tspan class="cnt">${g.count}</tspan><tspan class="nm" dx="8">${esc(g.short)}</tspan><tspan class="rep" dx="6"></tspan>`;
-    el("text", { x: 820, y: row.y + 1, class: "each" }, lab).textContent = `${cents(g.each)} each`;
-    el("text", { x: 820, y: row.y + 16, class: "sum" }, lab);
+    // Price tag: a paper swing tag on a short thread, with a punched hole.
+    const x0 = 806, x1 = x0 + 120, y = row.y;
+    el("path", { class: "string", d: `M${x0 - 24},${y - 9} Q${x0 - 10},${y + 7} ${x0 + 8},${y}` }, lab);
+    const tag = el("g", { class: "tag", style: `animation-delay:${(-i * 0.73).toFixed(2)}s` }, lab);
+    el("path", { class: "tagBody", d: `M${x0},${y - 5} L${x0 + 9},${y - 14} H${x1 - 4} Q${x1},${y - 14} ${x1},${y - 10} V${y + 10} Q${x1},${y + 14} ${x1 - 4},${y + 14} H${x0 + 9} L${x0},${y + 5} Z` }, tag);
+    el("line", { class: "tagRule", x1: x0 + 19, y1: y + 2.5, x2: x1 - 7, y2: y + 2.5 }, tag);
+    el("circle", { class: "tagHole", cx: x0 + 8, cy: y, r: 2.6 }, tag);
+    el("text", { x: x0 + 19, y: y - 3, class: "each" }, tag).textContent = `${cents(g.each)} each`;
+    el("text", { x: x0 + 19, y: y + 11, class: "sum" }, tag);
     gLabs.push(lab);
   });
   // Colour key, bottom left of the stage
@@ -479,14 +486,16 @@ $("themeBtn").onclick = () => { state.theme = dark() ? "light" : "dark"; applyTh
 function bars() {
   const song = state.mode === "song", uMax = Math.max(...G.map(g => g.each));
   const f = focusSet();
-  const row = (g, val, max, fmt) => {
+  // One gift's price is for a single gift, so that chart names one of it ("Swan", not "7 Swans").
+  const ONE = ["Partridge", "Turtle dove", "French hen", "Calling bird", "Golden ring", "Goose", "Swan", "Maid milking", "Lady dancing", "Lord leaping", "Piper", "Drummer"];
+  const row = (g, val, max, fmt, single) => {
     const t = Math.sqrt(g.each / uMax);
-    return `<div class="r ${f && !f.has(g.day - 1) ? "dim" : ""}" data-i="${g.day - 1}">${iconSVG(g.day - 1, giftFill(g.day - 1), giftInk(g.day - 1), 22)}<span>${g.count} ${esc(g.short)}</span><span class="t"><i style="width:${(val / max * 100).toFixed(1)}%;background:${giftFill(g.day - 1)}"></i></span><span class="v">${fmt(val)}</span></div>`;
+    return `<div class="r ${f && !f.has(g.day - 1) ? "dim" : ""}" data-i="${g.day - 1}">${iconSVG(g.day - 1, giftFill(g.day - 1), giftInk(g.day - 1), 22)}<span>${single ? esc(ONE[g.day - 1]) : g.count + " " + esc(g.short)}</span><span class="t"><i style="width:${(val / max * 100).toFixed(1)}%;background:${giftFill(g.day - 1)}"></i></span><span class="v">${fmt(val)}</span></div>`;
   };
   const dv = g => song ? g.value * g.repeats : g.value, dMax = Math.max(...G.map(dv));
   $("byDayTitle").textContent = song ? "Which days cost the most, singing every verse?" : "Which days cost the most?";
   $("byDay").innerHTML = G.map(g => row(g, dv(g), dMax, v => money(v))).join("");
-  $("byUnit").innerHTML = [...G].sort((a, b) => b.each - a.each).map(g => row(g, g.each, uMax, cents)).join("");
+  $("byUnit").innerHTML = [...G].sort((a, b) => b.each - a.each).map(g => row(g, g.each, uMax, cents, true)).join("");
   document.querySelectorAll(".bars .r").forEach(r => {
     r.onpointerenter = () => { state.hover = +r.dataset.i + 1; updateRows(false); };
     r.onpointerleave = () => { state.hover = 0; updateRows(false); };
