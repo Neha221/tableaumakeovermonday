@@ -486,14 +486,16 @@ $("themeBtn").onclick = () => { state.theme = dark() ? "light" : "dark"; applyTh
 function bars() {
   const song = state.mode === "song", uMax = Math.max(...G.map(g => g.each));
   const f = focusSet();
-  const row = (g, val, max, fmt) => {
+  // One gift's price is for a single gift, so that chart names one of it ("Swan", not "7 Swans").
+  const ONE = ["Partridge", "Turtle dove", "French hen", "Calling bird", "Golden ring", "Goose", "Swan", "Maid milking", "Lady dancing", "Lord leaping", "Piper", "Drummer"];
+  const row = (g, val, max, fmt, single) => {
     const t = Math.sqrt(g.each / uMax);
-    return `<div class="r ${f && !f.has(g.day - 1) ? "dim" : ""}" data-i="${g.day - 1}">${iconSVG(g.day - 1, giftFill(g.day - 1), giftInk(g.day - 1), 22)}<span>${g.count} ${esc(g.short)}</span><span class="t"><i style="width:${(val / max * 100).toFixed(1)}%;background:${giftFill(g.day - 1)}"></i></span><span class="v">${fmt(val)}</span></div>`;
+    return `<div class="r ${f && !f.has(g.day - 1) ? "dim" : ""}" data-i="${g.day - 1}">${iconSVG(g.day - 1, giftFill(g.day - 1), giftInk(g.day - 1), 22)}<span>${single ? esc(ONE[g.day - 1]) : g.count + " " + esc(g.short)}</span><span class="t"><i style="width:${(val / max * 100).toFixed(1)}%;background:${giftFill(g.day - 1)}"></i></span><span class="v">${fmt(val)}</span></div>`;
   };
   const dv = g => song ? g.value * g.repeats : g.value, dMax = Math.max(...G.map(dv));
   $("byDayTitle").textContent = song ? "Which days cost the most, singing every verse?" : "Which days cost the most?";
   $("byDay").innerHTML = G.map(g => row(g, dv(g), dMax, v => money(v))).join("");
-  $("byUnit").innerHTML = [...G].sort((a, b) => b.each - a.each).map(g => row(g, g.each, uMax, cents)).join("");
+  $("byUnit").innerHTML = [...G].sort((a, b) => b.each - a.each).map(g => row(g, g.each, uMax, cents, true)).join("");
   document.querySelectorAll(".bars .r").forEach(r => {
     r.onpointerenter = () => { state.hover = +r.dataset.i + 1; updateRows(false); };
     r.onpointerleave = () => { state.hover = 0; updateRows(false); };
