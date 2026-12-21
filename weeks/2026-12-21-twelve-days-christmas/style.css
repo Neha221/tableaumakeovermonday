@@ -48,7 +48,8 @@ h1{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 4p
 .themebtn{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:13px}
 
 .stage{display:flex;flex-direction:column}
-.hero{position:relative;height:calc(100vh - 190px);min-height:440px;background:radial-gradient(ellipse at 50% 30%,var(--panel2),var(--bg) 70%);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.hero{position:relative;height:calc(100vh - 190px);min-height:440px;background:radial-gradient(ellipse at 50% 30%,var(--panel2),var(--bg) 70%);border:12px solid transparent;border-image:url(garland.svg?v=1) 12 round;background-clip:padding-box;overflow:hidden}
+/* The frame is a thin pine garland with berries (garland.svg, a 9-slice tile made by garland.py). */
 #tree{width:100%;height:100%;display:block}
 .fx{position:absolute;inset:0;pointer-events:none}
 #tree text{fill:var(--mute);font:13px Inter,sans-serif}
