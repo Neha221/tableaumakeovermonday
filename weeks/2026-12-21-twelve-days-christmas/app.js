@@ -516,9 +516,9 @@ function sync() {
 /* ---------- fit the hero and dock to the window (Tableau object is 1000 x 800) ---------- */
 function fit() {
   const hero = $("hero"), top = hero.getBoundingClientRect().top + scrollY;
-  const h = innerHeight - top - $("dock").offsetHeight - 6;
+  const h = innerHeight - top - $("dock").offsetHeight - 20; // 12px garland frame at the foot
   hero.style.height = Math.max(innerWidth < 700 ? 360 : 420, h) + "px";
-  $("side").style.height = innerWidth > 900 ? hero.style.height : "";
+  $("side").style.height = innerWidth > 900 ? hero.offsetHeight + "px" : "";
 }
 addEventListener("resize", fit);
 fit();

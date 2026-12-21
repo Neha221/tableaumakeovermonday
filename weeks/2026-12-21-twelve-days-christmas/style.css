@@ -15,7 +15,9 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-se
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-.viz-root{max-width:1240px;margin:0 auto;padding:0 16px}
+.viz-root{max-width:1240px;margin:0 auto;padding:6px 26px 0}
+/* dashboard frame: a thin pine garland round the whole page edge */
+body::before{content:"";position:fixed;inset:0;border:12px solid transparent;border-image:url(garland.svg?v=1) 12 round;pointer-events:none;z-index:60}
 /* Header: words on the left, the three gift tags stacked on the right, both centred on one axis. */
 /* Header as a centred Christmas card: script line, title with holly, subtitle, then the gift tags in a row. */
 .masthead{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:10px 0 4px}
@@ -49,6 +51,7 @@ h1{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 4p
 
 .stage{display:flex;flex-direction:column}
 .hero{position:relative;height:calc(100vh - 190px);min-height:440px;background:radial-gradient(ellipse at 50% 30%,var(--panel2),var(--bg) 70%);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+/* The frame is a thin pine garland with berries (garland.svg, a 9-slice tile made by garland.py). */
 #tree{width:100%;height:100%;display:block}
 .fx{position:absolute;inset:0;pointer-events:none}
 #tree text{fill:var(--mute);font:13px Inter,sans-serif}
@@ -101,19 +104,21 @@ h1{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 4p
 .below{padding:20px 0 40px}
 /* Findings sit in a slim column to the right of the tree (below it on narrow screens). */
 .heroRow{display:grid;grid-template-columns:minmax(0,1fr) 262px;gap:12px}
-.side{display:flex;flex-direction:column;gap:6px;overflow-y:auto;padding-right:2px}
+.side{display:flex;flex-direction:column;gap:6px;overflow:hidden}
 .side h2{margin:0;font:700 26px/1.05 "Mountains of Christmas",Fraunces,Georgia,serif;text-shadow:0 0 14px var(--glow)}
 .side .note{margin:0 0 2px;font-size:12px}
-.side .findings{grid-template-columns:1fr;gap:8px;margin:0}
-.side .find{padding:9px 12px;gap:3px}
-.side .find .big{font-size:24px}
-.side .find h4{font-size:16px}
+.side .findings{display:flex;flex-direction:column;gap:8px;margin:0;flex:1 1 0;min-height:0}
+.side .find{padding:6px 12px;gap:4px;flex:1 1 0;min-height:0;justify-content:center;overflow:hidden}
+.side .find.on h4{display:none}
+.side .find.on p{font-size:11.5px;line-height:1.3;color:var(--ink)}
+.side .find .big{font-size:23px}
+.side .find h4{font-size:15.5px}
 .side .find p{display:none;font-size:12.5px}
 .side .find.on p{display:block}
 .side .keys{display:none}
 .side .find.on .split{display:none}
 .side .find h4{line-height:1.12}
-@media (max-width:900px){.heroRow{grid-template-columns:1fr}.side .keys{display:flex}.side .find.on .split{display:flex}.side{height:auto!important;overflow:visible}.side .findings{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}.side .find p{display:block}}
+@media (max-width:900px){.heroRow{grid-template-columns:1fr}.side .keys{display:flex}.side .find.on .split{display:flex}.side{height:auto!important;overflow:visible}.side .findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}.side .find p{display:block}.side .find.on h4{display:block}}
 .findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-bottom:28px}
 .find{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:6px;transition:border-color .2s,box-shadow .2s}
 .find:hover,.find.on{border-color:var(--accent);box-shadow:0 0 16px var(--glow)}
