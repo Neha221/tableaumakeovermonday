@@ -8,7 +8,7 @@
 <meta name="description" content="The Twelve Days of Christmas priced for 2026, as a tree of 78 gift ornaments. Makeover Monday, 21 December 2026.">
 <link rel="preload" href="vendor/fonts/mountains-of-christmas-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="vendor/fonts/great-vibes-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div class="viz-root">
@@ -38,11 +38,18 @@
   </nav>
 
   <section class="stage" id="stage">
+   <div class="heroRow">
     <div class="hero" id="hero">
       <svg id="tree" role="img" aria-label="A Christmas tree of 78 gift ornaments, one row per day of Christmas"></svg>
       <div class="story" id="story" role="region" aria-live="polite" aria-label="Story" hidden></div>
       <aside class="card" id="card" hidden></aside>
     </div>
+    <aside class="side" id="side" aria-label="What the numbers say">
+      <h2>What the numbers say</h2>
+      <p class="note">Hover a finding to light up its gifts; click to keep it lit.</p>
+      <div class="findings" id="findings"></div>
+    </aside>
+   </div>
     <div class="dock" id="dock">
       <button class="dockbtn" id="storyBtn" type="button" aria-pressed="false">Tell me the story</button>
       <button class="play" id="play" type="button" aria-label="Play the twelve days">▶</button>
@@ -53,9 +60,6 @@
   </section>
 
   <section class="below" id="below">
-    <h2>What the numbers say</h2>
-    <p class="note lead">Hover a finding to light up its gifts on the tree; click to jump back up and keep it lit.</p>
-    <div class="findings" id="findings"></div>
     <h2>Where the money goes</h2>
     <div class="grid2">
       <article class="panel">
@@ -77,6 +81,6 @@
 </div>
 <script src="icons.js?v=1"></script>
 <script src="sparkle.js?v=2"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

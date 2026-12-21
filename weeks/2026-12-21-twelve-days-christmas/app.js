@@ -361,7 +361,7 @@ function findings() {
   const box = $("findings");
   if (!box) return;
   const stepT = [1, .8, .6, .45, .3, .12];
-  box.innerHTML = FIND.map((f, k) => `<button type="button" class="find ${state.hlPinned === k + 1 ? "on" : ""}" data-k="${k}">
+  box.innerHTML = FIND.map((f, k) => `<button type="button" class="find ${state.hlPinned === k + 1 ? "on" : ""}" data-k="${k}" title="${esc(f.text)}">
     <span class="big">${esc(f.big)}</span><h4>${esc(f.title)}</h4><p>${esc(f.text)}</p>
     <span class="split">${f.split.map(([v, s, n, x]) => `<i style="width:${(v / f.of * 100).toFixed(1)}%;background:${x ? hcl(XC[x].h, XC[x].c, XC[x].L) : shade(stepT[s])}"></i>`).join("")}</span>
     <span class="keys">${f.split.map(([v, s, n, x]) => `<span><b style="background:${x ? hcl(XC[x].h, XC[x].c, XC[x].L) : shade(stepT[s])}"></b>${esc(n)}</span>`).join("")}</span></button>`).join("");
@@ -374,7 +374,7 @@ function findings() {
       state.hl = f.rows; state.hlPinned = +b.dataset.k + 1; state.gift = 0; card.hidden = true;
       if (f.mode && f.mode !== state.mode) setMode(f.mode, true);
       state.day = 12; updateRows(false); findings(); sync();
-      $("stage").scrollIntoView({ behavior: "smooth", block: "start" });
+      if (innerWidth <= 900) $("stage").scrollIntoView({ behavior: "smooth", block: "start" });
     };
   });
 }
@@ -515,6 +515,7 @@ function fit() {
   const hero = $("hero"), top = hero.getBoundingClientRect().top + scrollY;
   const h = innerHeight - top - $("dock").offsetHeight - 6;
   hero.style.height = Math.max(innerWidth < 700 ? 360 : 420, h) + "px";
+  $("side").style.height = innerWidth > 900 ? hero.style.height : "";
 }
 addEventListener("resize", fit);
 fit();
