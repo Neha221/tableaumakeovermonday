@@ -182,6 +182,7 @@ function updateLabels() {
 
 function focusSet() {
   if (state.hover) return new Set([state.hover - 1]);
+  if (state.hl) return new Set(state.hl.map(d => d - 1));
   if (state.gift) return new Set([state.gift - 1]);
   const sc = state.scene && SCENES[state.scene - 1];
   return sc && sc.rows ? new Set(sc.rows.map(d => d - 1)) : null;
@@ -280,7 +281,52 @@ function placeAtRow(i) {
   lastPt = { x: box.left - hb.left + ox + (L.cx + row.hw) * sc, y: box.top - hb.top + oy + row.y * sc - 30 };
   card.classList.remove("pinned"); const g = state.gift; state.gift = 0; placeCard(); state.gift = g; card.classList.add("pinned");
 }
-svg.addEventListener("click", () => { if (state.gift) pin(0); });
+svg.addEventListener("click", () => { if (state.gift) pin(0); if (state.hlPinned) { state.hl = null; state.hlPinned = null; findings(); updateRows(false); } });
+
+/* ---------- findings: the analysis in four cards ---------- */
+let FIND = [];
+function buildFindings() {
+  const g = k => G[k - 1], sum = ks => ks.reduce((a, k) => a + g(k).value, 0), pct = v => Math.round(v / TOTAL * 100) + "%";
+  const people = [8, 9, 10, 11, 12], animals = [1, 2, 3, 4, 6, 7], rings = [5];
+  const song = k => g(k).value * g(k).repeats;
+  const byEach = [...G].sort((a, b) => b.each - a.each), hi = byEach[0], lo = byEach[11];
+  const songRest = SONG - song(7) - song(10);
+  FIND = [
+    { rows: people, big: pct(sum(people)), title: "People cost the most",
+      text: `The five days of hired people (milkmaids, ladies, lords, pipers and drummers) come to ${money(sum(people))} of the ${money(TOTAL)}. The birds and animals are ${pct(sum(animals))}, the golden rings ${pct(sum(rings))}.`,
+      split: [[sum(people), 0, "People"], [sum(animals), 2, "Birds and animals"], [sum(rings), 4, "Rings"]], of: TOTAL },
+    { rows: [7, 10], big: pct(g(10).value + g(7).value), title: "Two days are more than half the bill",
+      text: `Ten lords a-leaping (${money(g(10).value)}, ${pct(g(10).value)}) and seven swans a-swimming (${money(g(7).value)}, ${pct(g(7).value)}). The other ten days share the rest.`,
+      split: [[g(10).value, 0, "Lords"], [g(7).value, 2, "Swans"], [TOTAL - g(10).value - g(7).value, 5, "Other ten days"]], of: TOTAL },
+    { rows: [hi.day, lo.day], big: Math.round(hi.each / lo.each) + "×", title: `One ${hi.short.toLowerCase().replace(/s$/, "")} costs as much as ${Math.round(hi.each / lo.each)} milkmaids`,
+      text: `The dearest single gift is a swan at ${money(hi.each)}; the kindest is a maid a-milking at ${cents(lo.each)}. That is why the maids' ornaments are drawn at the smallest size.`,
+      split: [[hi.each, 0, `Swan ${money(hi.each)}`], [lo.each, 4, `Milkmaid ${cents(lo.each)}`]], of: hi.each + lo.each },
+    { rows: [7, 10, 1], big: money(song(7)), title: "Sing every verse and the swans win",
+      text: `The swans arrive ${g(7).repeats} times, so they become ${Math.round(song(7) / SONG * 100)}% of the ${money(SONG)} song. The lords come only ${g(10).repeats} times (${money(song(10))}); the lone partridge, sung ${g(1).repeats} times, adds up to ${money(song(1))}.`,
+      split: [[song(7), 0, "Swans"], [song(10), 2, "Lords"], [songRest, 5, "Everything else"]], of: SONG, mode: "song" }
+  ];
+}
+function findings() {
+  const box = $("findings");
+  if (!box) return;
+  const stepT = [1, .8, .6, .45, .3, .12];
+  box.innerHTML = FIND.map((f, k) => `<button type="button" class="find ${state.hlPinned === k + 1 ? "on" : ""}" data-k="${k}">
+    <span class="big">${esc(f.big)}</span><h4>${esc(f.title)}</h4><p>${esc(f.text)}</p>
+    <span class="split">${f.split.map(([v, s]) => `<i style="width:${(v / f.of * 100).toFixed(1)}%;background:${shade(stepT[s])}"></i>`).join("")}</span>
+    <span class="keys">${f.split.map(([v, s, n]) => `<span><b style="background:${shade(stepT[s])}"></b>${esc(n)}</span>`).join("")}</span></button>`).join("");
+  box.querySelectorAll(".find").forEach(b => {
+    const f = FIND[+b.dataset.k];
+    b.onpointerenter = () => { if (!state.hlPinned) { state.hl = f.rows; updateRows(false); } };
+    b.onpointerleave = () => { if (!state.hlPinned) { state.hl = null; updateRows(false); } };
+    b.onclick = () => {
+      stop(); if (state.scene) { state.scene = 0; renderStory(); }
+      state.hl = f.rows; state.hlPinned = +b.dataset.k + 1; state.gift = 0; card.hidden = true;
+      if (f.mode && f.mode !== state.mode) setMode(f.mode, true);
+      state.day = 12; updateRows(false); findings(); sync();
+      $("stage").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+  });
+}
 
 /* ---------- dock: story, play, days ---------- */
 function dayDock() {
@@ -343,7 +389,7 @@ function renderStory() {
 }
 function goScene(k) {
   stop();
-  state.scene = k; state.gift = 0; state.hover = 0; card.hidden = true;
+  state.scene = k; state.gift = 0; state.hover = 0; state.hl = null; state.hlPinned = null; card.hidden = true; findings();
   const s = SCENES[k - 1];
   setMode(s.mode, true);
   const from = state.day; state.day = s.day;
@@ -364,7 +410,7 @@ function setMode(m, quiet) {
 }
 $("modeOnce").onclick = () => setMode("once");
 $("modeSong").onclick = () => setMode("song");
-$("themeBtn").onclick = () => { state.theme = dark() ? "light" : "dark"; applyTheme(); draw(); if (state.gift) showCard(state.gift - 1, true); sync(); };
+$("themeBtn").onclick = () => { state.theme = dark() ? "light" : "dark"; applyTheme(); draw(); findings(); if (state.gift) showCard(state.gift - 1, true); sync(); };
 
 /* ---------- charts below ---------- */
 function bars() {
@@ -424,6 +470,8 @@ fetch("data/gifts.json?v=1").then(r => r.json()).then(D => {
   setMode(state.mode, true);
   draw();
   table();
+  buildFindings();
+  findings();
   if (state.scene) goScene(Math.min(state.scene, SCENES.length));
   if (state.gift) { const n = state.gift; requestAnimationFrame(() => pin(n)); }
 }).catch(err => {
