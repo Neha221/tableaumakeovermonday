@@ -34,6 +34,7 @@ h1{font:700 34px/1.05 Fraunces,Georgia,serif;margin:0 0 4px;letter-spacing:-.01e
 .stage{display:flex;flex-direction:column}
 .hero{position:relative;height:calc(100vh - 190px);min-height:440px;background:radial-gradient(ellipse at 50% 30%,var(--panel2),var(--bg) 70%);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 #tree{width:100%;height:100%;display:block}
+.fx{position:absolute;inset:0;pointer-events:none}
 #tree text{fill:var(--mute);font:13px Inter,sans-serif}
 #tree .cnt{font:700 22px Fraunces,Georgia,serif;fill:var(--accent)}
 #tree .nm{fill:var(--ink);font-weight:600}

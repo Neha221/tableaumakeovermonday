@@ -115,6 +115,7 @@ let gRows = [], gLabs = [];
 function draw() {
   L = layout();
   seed = 1225;
+  window.SPARKLE && SPARKLE.setLayout(L);
   svg.setAttribute("viewBox", `0 0 ${L.W} ${L.H}`);
   svg.innerHTML = "";
   const back = el("g", {}, svg);
@@ -209,6 +210,7 @@ function updateRows(animateNew, fromDay) {
 
 /* ---------- KPIs ---------- */
 function kpis() {
+  requestAnimationFrame(() => typeof fit === "function" && fit());
   const vis = G.slice(0, state.day), song = state.mode === "song";
   const sum = vis.reduce((a, g) => a + (song ? g.value * g.repeats : g.value), 0);
   const gifts = vis.reduce((a, g) => a + (song ? g.count * g.repeats : g.count), 0);
@@ -467,6 +469,7 @@ fetch("data/gifts.json?v=1").then(r => r.json()).then(D => {
   SONG_GIFTS = G.reduce((a, g) => a + g.count * g.repeats, 0);
   buildScenes();
   applyTheme();
+  window.SPARKLE && SPARKLE.init($("hero"));
   setMode(state.mode, true);
   draw();
   table();
