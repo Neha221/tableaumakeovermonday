@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Flames That Went Still</title>
+<meta name="claude:search" content="An animated TV news report on measles in the United States, 1928 to 2022. Every state is a row of flickering flames that goes still after the 1963 vaccine. A cartoon presenter reads ten captioned segments over flames, a picture map and a fever chart, with filters, analysis charts and a data table below.">
+<meta name="description" content="Measles in the United States, 1928 to 2022, told as a TV news report. Makeover Monday, 28 December 2026.">
+<link rel="preload" href="vendor/fonts/alfa-slab-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="viz-root">
+  <header class="masthead">
+    <div><h1>The Flames That Went Still</h1>
+    <p class="sub">Measles in the United States, 1928 to 2022: every state is a row of fire, and <b>taller flames mean more people reported ill</b>.</p></div>
+    <div class="kpis" id="kpis" role="group" aria-label="Key figures"></div>
+  </header>
+  <nav class="toolbar" aria-label="View options">
+    <div class="seg" id="views" role="group" aria-label="Picture on screen">
+      <button type="button" data-v="flames">Flames</button><button type="button" data-v="map">Map</button><button type="button" data-v="line">Fever chart</button></div>
+    <label class="fsel"><span>Region</span><select id="fRegion"></select></label>
+    <label class="fsel"><span>State</span><select id="fState"></select></label>
+    <button class="link" id="clear" type="button" hidden>Clear all</button>
+    <button class="btn" id="themeBtn" type="button">Dark</button>
+  </nav>
+
+  <section class="tv" id="tv" aria-label="The measles report">
+    <canvas id="cv" role="img" aria-label="Rows of flames, one per state, 1928 to 2022. They burn high until the 1963 vaccine and then go still."></canvas>
+    <svg id="map" role="img" aria-label="Map of the United States filled with flames and snowflakes" hidden></svg>
+    <svg id="stamp" viewBox="-172 -172 344 344" aria-hidden="true"></svg>
+    <div class="bug"><b>The Measles Report</b><span id="slug"></span></div>
+    <div class="lower" id="lower"><svg id="host" viewBox="0 0 120 120" aria-hidden="true"></svg>
+      <div class="lt"><h2 id="lh"></h2><p id="ls" aria-live="polite"></p></div></div>
+    <div class="sting" id="sting" aria-hidden="true"><i></i><span></span></div>
+    <div id="tip" hidden></div>
+  </section>
+  <div class="ticker" aria-hidden="true"><b>Data desk</b><div><p id="tick"></p></div></div>
+  <div class="dock">
+    <button class="btn main" id="report" type="button"></button>
+    <div class="segs" id="segs" role="group" aria-label="Report segments"></div>
+    <button class="btn" id="voice" type="button" aria-pressed="false">Voice off</button>
+    <button class="btn" id="years" type="button">Play the years</button>
+    <input id="yr" type="range" min="1928" max="2022" step="1" aria-label="Year"><output id="yo"></output>
+  </div>
+  <p class="insight" id="insight" aria-live="polite"></p>
+
+  <main class="desk">
+    <h2 class="dh">After the report: the data desk</h2>
+    <section class="card wide"><h3>What if nothing had changed?</h3><p id="cIfT"></p><svg id="cIf"></svg></section>
+    <section class="card"><h3>How long did each state take to cool?</h3><p id="cCoolT"></p><svg id="cCool"></svg></section>
+    <section class="card"><h3>How often did measles come back?</h3><p id="cGapT"></p><svg id="cGap"></svg></section>
+    <section class="card"><h3>Was it everywhere, or in a few places?</h3><p id="cEvT"></p><svg id="cEv"></svg></section>
+    <section class="card"><h3>Where did it burn the highest?</h3><p id="cHiT"></p><div class="scroller"><svg id="cHi"></svg></div></section>
+    <details class="card wide"><summary>View the records</summary><button class="btn" id="csv" type="button">Download CSV</button><div class="scroller" id="tbl"></div></details>
+  </main>
+  <footer>
+    <p><b>Source:</b> state counts and rates from the Makeover Monday file (Project Tycho and CDC), 1928 to 2022. Earlier years are left out because fewer states reported. <b>Context:</b> <a href="https://www.cdc.gov/measles/about/history.html">CDC, History of Measles</a>; <a href="https://www.cdc.gov/measles/data-research/index.html">CDC, Measles Cases and Outbreaks</a> (as of 28 December 2026); <a href="https://www.cdc.gov/mmwr/volumes/68/wr/mm6840e2.htm">CDC, 2019 outbreaks</a>; <a href="https://www.cdc.gov/vaccines/pubs/pinkbook/downloads/meas.pdf">CDC Pink Book</a>.</p>
+    <p><b>Please note:</b> these are reported cases. Before the vaccine, the CDC estimates 3 to 4 million people were infected each year, so most were never counted, and low figures in some states may partly reflect low reporting. This file also holds fewer cases for 1989 to 1991 (38,843) than the CDC's final count (55,622). A gap in a state's baseline means no figure was reported; Kansas has none for most of the 1960s. National totals include Washington DC and the territories, which have no rate and no flames.</p>
+  </footer>
+</div>
+<script src="app.js?v=1"></script>
+</body>
+</html>
