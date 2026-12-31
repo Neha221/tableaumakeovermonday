@@ -193,4 +193,4 @@ Folder: `weeks/2026-12-28-measles/`. Data: Makeover Monday CSV (`data/source/mea
 - **A summary of what the data is belongs at the top.**
 - **No data beyond the file's last year (2022).** Story points come from the Our World in Data article NEHA supplied, credited in the footer.
 - Zeros for Mississippi (1937 to 1945) and Nevada (1940) are treated as missing reports. The file undercounts 1989 to 1991 against the CDC's final figures. Both are noted in the footer.
-- **Credit line NEHA wants:** "Designed by Neha Sharma using Claude Data App".
+- **Credit line NEHA wants:** "Designed by Neha Sharma using Claude + Data Apps".
