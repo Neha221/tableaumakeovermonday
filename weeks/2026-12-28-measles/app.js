@@ -201,7 +201,7 @@
   }
   $('#prev').onclick = () => { V.yr--; render(); }; $('#foll').onclick = () => { V.yr++; render(); };
   $('#go').onclick = e => V.tab === 'map' ? closeMap(e.detail === 0) : openFrom(spot(), e.detail === 0); $('#all').onclick = () => { V.st = null; render(); $('#state').focus({preventScroll: true}); };
-  addEventListener('keydown', e => { if (e.key === 'Escape') closeMap(true); });
+  addEventListener('keydown', e => { if (e.key !== 'Escape') return; const d = $('footer details'); if (d.open) d.open = false; else closeMap(true); });
 
   // The whole road, pulled straight, stays under the map: it shows where you are and moves you between years.
   let LW = 600; const lx = y => 16 + (y - Y0) / (YN - 1) * (LW - 32);
@@ -305,5 +305,7 @@
   $('#duo').addEventListener('pointerover', e => { const h = e.target.closest('[data-y]'); light(h ? h.dataset.y : null); });
   $('#duo').addEventListener('pointerleave', () => light(null));
   $('#decades').addEventListener('focusin', e => light(e.target.dataset.y || null));
+  document.addEventListener('click', e => { const d = $('footer details'); if (d.open && !d.contains(e.target)) d.open = false; });
+  addEventListener('resize', () => { if (V.tab === 'map') drawLine(); });
   render();
 })();

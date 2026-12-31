@@ -4,7 +4,7 @@ Add a **Web Page** object with this address (keep the slash at the end):
 
 `https://neha221.github.io/tableaumakeovermonday/weeks/2026-12-28-measles/`
 
-It fits a 1000 x 800 dashboard: the title, data summary, story and picture show without scrolling. The sources and the credit are just below.
+The whole page fits a 1000 x 800 dashboard with no scrolling, sources and credit included. It also fits when Tableau's padding makes the object a little smaller (checked at 980 x 760).
 If your dashboard already has its own title, add `?view=hero` to hide the page's title, summary, sources and credit. In that case, credit the sources on the dashboard.
 
 | Parameter | Values | What it does |
