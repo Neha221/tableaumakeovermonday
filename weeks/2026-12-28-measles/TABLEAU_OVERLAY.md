@@ -11,7 +11,7 @@ If your dashboard already has its own title, add `?view=hero` to hide the page's
 |---|---|---|
 | `view` | `hero` | Only the story, picture and buttons |
 | `year` | `1928` to `2022` | Opens at that year |
-| `tab` | `road`, `map`, `decades` | Opens in that view |
+| `tab` | `map` | Opens on the map instead of the road and decades |
 | `state` | A state name, e.g. `Ohio` | Shows that state |
 | `measure` | `cases`, `rate` | Counts or case rates |
 | `bg` | `transparent` | Clears the page background |

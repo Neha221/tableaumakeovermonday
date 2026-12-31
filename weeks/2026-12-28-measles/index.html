@@ -6,7 +6,7 @@
 <title>Measles: The Long Road</title>
 <meta name="description" content="Measles in the United States, 1928 to 2022, as one winding road. Every dot is a year, and every year opens a map of the states.">
 <meta name="claude:search" content="An interactive timeline of measles in the United States from 1928 to 2022, drawn as one winding road. Each dot is a year; clicking one opens a state map with the hardest-hit states. Case counts, case rates and a decade grid all follow the chosen state.">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <header class="mast">
@@ -26,12 +26,15 @@
   <div class="ctl">
     <button id="back" type="button">Previous</button>
     <button id="next" type="button" class="go">Start the road</button>
-    <div class="seg" id="tabs" role="group" aria-label="View"><button type="button" data-v="road">Road</button><button type="button" data-v="map">Map</button><button type="button" data-v="decades">Decades</button></div>
+    <button type="button" id="go"><svg viewBox="-9 -8 18 16" aria-hidden="true"><path id="goicon"/></svg><span id="gotext"></span></button>
     <div class="seg" id="meas" role="group" aria-label="Measure"><button type="button" data-v="cases">Cases</button><button type="button" data-v="rate">Rate</button></div>
     <select id="state" aria-label="Place"></select>
   </div>
   <div id="view">
-    <svg id="road" role="group" aria-label="The road from 1928 to 2022"></svg>
+    <div id="duo">
+      <svg id="road" role="group" aria-label="The road from 1928 to 2022"></svg>
+      <div id="decades"></div>
+    </div>
     <div id="map" hidden>
       <svg id="us" viewBox="0 0 975 610" role="group" aria-label="Map of the states"></svg>
       <div class="side">
@@ -41,13 +44,11 @@
         <button type="button" id="all">Show all states</button>
       </div>
       <div class="strip">
-        <button type="button" id="close"><span aria-hidden="true">&#8592;</span> Back to the road</button>
         <button type="button" class="arrow" id="prev" aria-label="Year before">&#8249;</button>
         <svg id="line" role="slider" tabindex="0" aria-label="Year" aria-valuemin="1928" aria-valuemax="2022"></svg>
         <button type="button" class="arrow" id="foll" aria-label="Year after">&#8250;</button>
       </div>
     </div>
-    <div id="decades" hidden></div>
   </div>
   <p id="key"></p>
 </main>
@@ -60,8 +61,8 @@
   </details>
   <p>Data: Project Tycho and the CDC, via #MakeoverMonday. Story: based on Our World in Data. Designed by Neha Sharma using Claude + Data Apps.</p>
 </footer>
-<div id="tip" role="status" hidden></div>
+<div id="tip" role="status" hidden><div id="tiptext"></div><svg id="mini" viewBox="0 0 975 610" aria-hidden="true"></svg><p id="tipgo"></p></div>
 <script src="art.js?v=2"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
