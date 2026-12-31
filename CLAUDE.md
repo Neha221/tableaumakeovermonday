@@ -192,6 +192,7 @@ Folder: `weeks/2026-12-28-measles/`. Data: Makeover Monday CSV (`data/source/mea
 - **"Space the KPI cards better":** four equal cards with the same three lines each (label, number, note), labels short enough never to wrap, lined up with the grid below.
 - **Measure SVG paths once.** `getPointAtLength` on every render made year changes slow; the road's shape is cached per layout.
 - **"A long table is less suited for Tableau":** a compact tile grid replaced a 95-row table, with a CSV download.
+- **"Get it to fit in 1000 and 800":** the footer counts too. A page that scrolls inside a Tableau Web Page object looks broken, so on wide screens the body is a full-height column, the picture takes the height left over, credits are one line, and "About the data" opens over the page. Test at 980 x 760 as well, because Tableau adds padding.
 - **A summary of what the data is belongs at the top.**
 - **No data beyond the file's last year (2022).** Story points come from the Our World in Data article NEHA supplied, credited in the footer.
 - Zeros for Mississippi (1937 to 1945) and Nevada (1940) are treated as missing reports. The file undercounts 1989 to 1991 against the CDC's final figures. Both are noted in the footer.
