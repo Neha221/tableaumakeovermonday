@@ -3,6 +3,7 @@
 Columnar output, 1928-2022: `cases` and `rate` (per 100,000) are state x year matrices, null where nothing was reported.
 The view starts in 1928: before that only some states reported, and the national total jumps from 134k (1927) to 615k (1928).
 DC and Puerto Rico have no rate in the source; the other territories have only a few years.
+Rates are the source's own case_rate values; nothing is estimated.
 Usage: python3 prep.py
 """
 import csv, json
@@ -26,8 +27,10 @@ rate = [[None] * n for _ in names]
 for r in rows:
     y = int(r["year"])
     if Y0 <= y <= Y1:
+        if int(r["case_count"]) == 0 and y < 1963:
+            continue  # Mississippi 1937-45 and Nevada 1940: zeros in years of mass illness are missing reports
         cases[at[r["country"]]][y - Y0] = int(r["case_count"])
-        rate[at[r["country"]]][y - Y0] = round(float(r["case_rate"]), 2) if r["case_rate"] else None
+        rate[at[r["country"]]][y - Y0] = round(float(r["case_rate"]), 5) if r["case_rate"] else None
 out = dict(y0=Y0, y1=Y1, places=names, abbr=[INFO.get(x, ("", ""))[0] for x in names],
            region=[INFO.get(x, ("", ""))[1] for x in names], cases=cases, rate=rate)
 (HERE / "measles.json").write_text(json.dumps(out, separators=(",", ":")))
